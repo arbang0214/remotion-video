@@ -89,6 +89,48 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+TUNNEL_TRIES = 3  # 터널이 안 열리면 새 터널로 다시 여는 횟수 (처음 시도 포함)
+
+
+def _open_tunnel(cf, port, first_name):
+    """cloudflared 임시 터널을 하나 열고, 밖에서 실제로 열리는 것까지 확인한 뒤 (프로세스, 주소)를 준다.
+    안 되면 그 터널을 닫고 RuntimeError 를 낸다."""
+    tun = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    try:
+        base, ready, died = None, False, False
+        deadline = time.time() + 90
+        while time.time() < deadline and not (base and ready):  # 주소가 나오고, 터널 연결이 등록될 때까지
+            line = tun.stderr.readline()
+            if not line:  # cloudflared 가 끝나 버림 → 90초를 채우지 않고 바로 실패로 넘긴다
+                died = True
+                break
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+            base = base or (m and m.group(0))
+            ready = ready or "Registered tunnel connection" in line
+        if not (base and ready):
+            why = "cloudflared 가 터널을 열기 전에 끝남" if died else "cloudflared 터널이 90초 안에 준비되지 않음"
+            raise RuntimeError(f"{why} (주소: {base})")
+        threading.Thread(target=lambda: [None for _ in tun.stderr], daemon=True).start()  # 남은 로그는 버림
+        # 새 주소는 DNS 에 퍼지는 데 시간이 걸린다. 너무 일찍 물어보면 '없는 주소'가 캐시돼 계속 실패하므로 잠깐 기다린다.
+        time.sleep(15)
+        err = None
+        for _ in range(30):  # 최대 약 3분 (첫 파일로 터널이 열렸는지만 본다)
+            try:
+                req = urllib.request.Request(f"{base}/{first_name}", method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    if r.status == 200:
+                        return tun, base
+                    err = f"HTTP {r.status}"
+            except Exception as e:
+                err = repr(e)
+            time.sleep(5)
+        raise RuntimeError(f"임시 주소가 열리지 않음 ({base}, 마지막 오류: {err})")
+    except BaseException:
+        tun.terminate()
+        raise
+
+
 @contextlib.contextmanager
 def public_urls(paths):
     """파일들을 임시 공개 주소로 열고 주소 목록을 준다. with 블록이 끝나면 서버·터널·임시 폴더를 모두 정리한다."""
@@ -102,38 +144,22 @@ def public_urls(paths):
     cf = shutil.which("cloudflared") or next(
         (p for p in ("/opt/homebrew/bin/cloudflared", os.path.expanduser("~/bin/cloudflared")) if os.path.exists(p)),
         "cloudflared")  # 맥미니는 ~/bin (cron 은 PATH 가 짧음)
-    tun = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{srv.server_port}"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    tun = None
     try:
-        base, ready = None, False
-        deadline = time.time() + 90
-        while time.time() < deadline and not (base and ready):  # 주소가 나오고, 터널 연결이 등록될 때까지
-            line = tun.stderr.readline() or ""
-            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-            base = base or (m and m.group(0))
-            ready = ready or "Registered tunnel connection" in line
-        if not (base and ready):
-            raise RuntimeError(f"cloudflared 터널이 90초 안에 준비되지 않음 (주소: {base})")
-        threading.Thread(target=lambda: [None for _ in tun.stderr], daemon=True).start()  # 남은 로그는 버림
-        urls = [f"{base}/{n}" for n in names]
-        # 새 주소는 DNS 에 퍼지는 데 시간이 걸린다. 너무 일찍 물어보면 '없는 주소'가 캐시돼 계속 실패하므로 잠깐 기다린다.
-        time.sleep(15)
-        err = None
-        for _ in range(30):  # 최대 약 3분 (첫 파일로 터널이 열렸는지만 본다)
+        for attempt in range(1, TUNNEL_TRIES + 1):  # 실패하면 잠깐 쉬고 새 터널(새 주소)로 다시 연다
             try:
-                req = urllib.request.Request(urls[0], method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=10) as r:
-                    if r.status == 200:
-                        break
-                    err = f"HTTP {r.status}"
-            except Exception as e:
-                err = repr(e)
-            time.sleep(5)
-        else:
-            raise RuntimeError(f"임시 주소가 열리지 않음 ({base}, 마지막 오류: {err})")
-        yield urls
+                tun, base = _open_tunnel(cf, srv.server_port, names[0])
+                break
+            except RuntimeError as e:
+                if attempt == TUNNEL_TRIES:
+                    raise RuntimeError(f"{e} ({TUNNEL_TRIES}번 시도 모두 실패)") from None
+                wait = 20 * attempt
+                print(f"터널 열기 실패 ({attempt}/{TUNNEL_TRIES}): {e} → {wait}초 뒤 다시 시도", flush=True)
+                time.sleep(wait)
+        yield [f"{base}/{n}" for n in names]
     finally:
-        tun.terminate()
+        if tun:
+            tun.terminate()
         srv.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)
 
