@@ -436,8 +436,17 @@ def main():
                 t += float(probe(f, "format=duration", None))
         lst = WORK / "concat.txt"
         lst.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
-        run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
-             "-movflags", "+faststart", out])
+        # 그대로 붙이지(-c copy) 않고 한 번에 다시 인코딩한다 — 카드와 편 영상의 인코딩 정보가 달라서
+        # 그대로 붙이면 재생기에 따라 안 열린다(2026-11-29 첫 판이 사용자 쪽에서 재생 안 됨)
+        std = ["-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+               "-color_range", "tv", "-profile:v", "high", "-c:a", "aac", "-ar", "48000", "-ac", "2",
+               "-movflags", "+faststart"]
+        run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-r", "30",
+             "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-level", "4.1", "-b:a", "192k", *std, out])
+        # 원격으로 바로 열어 볼 작은 판(1280×720)
+        run(["ffmpeg", "-y", "-v", "error", "-i", out, "-vf", "scale=1280:720:flags=lanczos", "-r", "30",
+             "-c:v", "libx264", "-preset", "medium", "-crf", "25", "-level", "3.1", "-b:a", "128k", *std,
+             OUT_DIR / f"{CFG['out']}_확인용720p.mp4"])
         thumbnail(eps, thumb)
         dur = float(probe(out, "format=duration", None))
         info = [f"# {CFG.get('yt_title') or ' '.join(CFG['title'])}", "", CFG.get("desc", ""), ""]
