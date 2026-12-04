@@ -4,7 +4,7 @@
   social_post.py check            토큰 두 개가 살아 있는지, 남은 게시 한도 확인
   social_post.py dryrun <ID>      인스타·스레드 컨테이너만 만들고 처리까지 확인 (게시하지 않음)
   social_post.py post <ID>        schedule.tsv 의 그 줄을 지금 바로 올림 (인스타 → 스레드 순서)
-  social_post.py due              오늘 날짜이고 아직 안 올린 줄을 올림 (매일 20:00 실행)
+  social_post.py due [2]          오늘 날짜 줄 중 첫째(20:00) / `due 2` 는 둘째(20:30)를 올림
                                   오늘 줄이 없으면 날짜가 지났는데 못 올린 줄 중 가장 앞 하나를 올림 (하루 최대 한 편)
   social_post.py refresh          토큰 두 개를 새로 연장 (60일짜리, nightly 가 주 1회 실행)
   social_post.py prep <출력폴더> <사진...>
@@ -89,7 +89,8 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-TUNNEL_TRIES = 3  # 터널이 안 열리면 새 터널로 다시 여는 횟수 (처음 시도 포함)
+TUNNEL_TRIES = 6  # 터널이 안 열리면 새 터널로 다시 여는 횟수 (처음 시도 포함). 쉬는 시간은 20초부터 두 배씩, 모두 합쳐 약 10분
+# (12/03) trycloudflare 가 "429 한도 초과"로 터널을 안 내줄 때가 있다. 1분 안에 3번으로는 못 넘겨서 R40 이 빠졌다.
 
 
 def _open_tunnel(cf, port, first_name):
@@ -98,19 +99,21 @@ def _open_tunnel(cf, port, first_name):
     tun = subprocess.Popen([cf, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
-        base, ready, died = None, False, False
+        base, ready, died, last = None, False, False, ""
         deadline = time.time() + 90
         while time.time() < deadline and not (base and ready):  # 주소가 나오고, 터널 연결이 등록될 때까지
             line = tun.stderr.readline()
             if not line:  # cloudflared 가 끝나 버림 → 90초를 채우지 않고 바로 실패로 넘긴다
                 died = True
                 break
+            last = line.strip() or last
             m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
             base = base or (m and m.group(0))
             ready = ready or "Registered tunnel connection" in line
         if not (base and ready):
             why = "cloudflared 가 터널을 열기 전에 끝남" if died else "cloudflared 터널이 90초 안에 준비되지 않음"
-            raise RuntimeError(f"{why} (주소: {base})")
+            said = re.sub(r"^\S+Z (INF|WRN|ERR) ", "", last)[:200]  # cloudflared 가 남긴 마지막 말 (예: status 429)
+            raise RuntimeError(f"{why} (주소: {base}, cloudflared: {said or '말 없음'})")
         threading.Thread(target=lambda: [None for _ in tun.stderr], daemon=True).start()  # 남은 로그는 버림
         # 새 주소는 DNS 에 퍼지는 데 시간이 걸린다. 너무 일찍 물어보면 '없는 주소'가 캐시돼 계속 실패하므로 잠깐 기다린다.
         time.sleep(15)
@@ -153,7 +156,7 @@ def public_urls(paths):
             except RuntimeError as e:
                 if attempt == TUNNEL_TRIES:
                     raise RuntimeError(f"{e} ({TUNNEL_TRIES}번 시도 모두 실패)") from None
-                wait = 20 * attempt
+                wait = 20 * 2 ** (attempt - 1)
                 print(f"터널 열기 실패 ({attempt}/{TUNNEL_TRIES}): {e} → {wait}초 뒤 다시 시도", flush=True)
                 time.sleep(wait)
         yield [f"{base}/{n}" for n in names]
@@ -365,7 +368,14 @@ def main():
         done = posted()
         todo = [r for r in rows() if re.fullmatch(r"\d{4}-\d\d-\d\d", r[1]) and r[1] <= today
                 and not ((r[0], "instagram") in done and (r[0], "threads") in done)]
-        due = [r for r in todo if r[1] == today] or sorted(todo, key=lambda r: r[1])[:1]  # 빠진 날은 하루 한 편씩 보충
+        # 하루 두 편인 날(2026-12-04~): `due`(20:00)는 오늘 줄 중 첫째, `due 2`(20:30)는 둘째만 올린다.
+        # 순번은 이미 올린 줄까지 세어 정한다 — 첫째가 아직 올라가는 중이어도 둘째 실행이 같은 편을 또 올리지 않게.
+        slot = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+        todays = [r for r in rows() if r[1] == today]
+        if slot > 1:
+            due = [r for r in todays[slot - 1:slot] if r in todo]
+        else:
+            due = [r for r in todays[:1] if r in todo] or ([] if todays else sorted(todo, key=lambda r: r[1])[:1])  # 빠진 날은 하루 한 편씩 보충
         for r in due:
             post(r[0])
     else:

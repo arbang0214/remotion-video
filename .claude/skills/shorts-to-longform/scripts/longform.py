@@ -17,11 +17,25 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   title     ["첫 줄(강조색)", "둘째 줄(흰색)"] — 썸네일 제목
   yt_title, desc  (선택) 유튜브 제목·설명 첫 문단
   episodes  ["편 폴더", ...] — plan.json 이 있는 폴더. 적은 순서 그대로
+  wide      (선택) 넓은 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 원본 전체
   tight     (선택) 가까운 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 crop 에서 자동(zoom 기본 0.75 → 1.33배)
+  grade     (선택) 톤 보정 ffmpeg 필터 — 넣으면 편 설정의 grade 대신 롱폼 전체에 이 값을 쓴다
   cutin     (선택) 이어진 말 안에서 화면 크기를 바꾸는 최소 간격(원본 초, 기본 11). 0 이면 잘린 곳에서만
   card      (선택) 챕터 카드 길이(초, 기본 2.2)
   profile   (선택) {"name": "...", "meta": ["...", "..."]} — 첫 편 1~7초 이름표
   thumb     (선택) {"t": 원본 초, "crop": [x, y, w, h]} — 썸네일 장면(입 다물고 눈 뜬 곳)
+            템플릿에서는 crop 이 3:4 세로 범위, "kicker": "제목 위 작은 한 줄"(선택), "profile": {"name", "meta": [두 줄]}(선택, 쇼츠 틀 프로필).  --thumb 로 썸네일만 다시. 손짓 있는 장면을 한 프레임씩 봐서 눈 또렷한 곳으로
+
+템플릿(@klee_castle 롱폼 템플릿 확정안, source/longform_template/SPEC.md) — "template": "klee" 를 넣으면:
+  강조색 하나(accent)로 전부, 훅 → 타이틀 카드 → [간지 → 편]… → 아웃트로, 자막은 아래 검정 박스 한 줄, 챕터 칩 없음
+  accent      "#9BD8B0" 같은 강조색 하나
+  hook        (선택) {"episode": 편 순번(1부터), "parts": [[시작, 끝]], "captions": [{"from", "text"}](선택), "shot": "wide"(선택, 기본 가까운 화면)} — 맨 앞 핵심 한마디
+  title_card  ["첫 줄(흰색)", "둘째 줄(강조색)"] — 훅 바로 뒤 2.5초.  title 은 썸네일 제목(첫 줄 흰색, 둘째 줄 강조색, 줄당 6자 안팎)
+  sections    (선택) ["간지 소제목", ...] — 없으면 쇼츠 제목을 한 줄로
+  outro       (선택) ["첫 줄", "둘째 줄"] — 기본 "다음 영상도 / 같이 보세요", 6초(outro_sec).
+              "outro_videos": false 면 추천 영상 칸 없이 구독 안내만(이을 영상이 아직 없을 때)
+  profile     {"name": "이강준T", "meta": ["카이스트 학사/석사/박사", "대치동캐슬 초등, 중등 수학"]} — 쇼츠 틀 프로필 그대로(2026-12-04 사용자 지시).
+              meta 가 한 줄 문자열이면 템플릿 원래 모양(이름 아래 한 줄)
 
 편 설정 plan.json 에서 읽는 것: post_no(→ 챕터 색), title[2줄], parts, captions[{from, text}], speed, grade, (source, crop, tail)
 첫 자막 윗줄이 “질문”이면 자막에서 빼서 챕터 카드에 띄운다.
@@ -54,9 +68,12 @@ if not args:
     sys.exit(__doc__)
 CFG_PATH = Path(args[0]).resolve()
 CFG = json.loads(CFG_PATH.read_text(encoding="utf-8"))
+TPL_NAME_LIFT = 0 if CFG.get("caption_style") == "strip" else 80  # 템플릿 이름 자막(y 820~960)은 자막 박스(y 902~)와 겹쳐서 영상에서는 이만큼 올려 놓는다
 OUT_DIR = (CFG_PATH.parent / CFG["out_dir"]).resolve()
 WORK = (CFG_PATH.parent / CFG["work_dir"]).resolve() if CFG.get("work_dir") else OUT_DIR / "_work" / CFG["out"]
 WORK.mkdir(parents=True, exist_ok=True)
+TPL = CFG.get("template") == "klee"
+ACCENT = CFG.get("accent")
 
 
 def run(cmd):
@@ -99,9 +116,9 @@ def width_of(runs):
     return sum(ff.getlength(ch) for ch, ff, _ in runs)
 
 
-def draw_runs(d, x, cy, runs, stroke=0):
+def draw_runs(d, x, cy, runs, stroke=0, anchor="lm"):
     for ch, ff, color in runs:
-        d.text((x, cy), ch, font=ff, fill=color, anchor="lm", stroke_width=stroke, stroke_fill="#000000")
+        d.text((x, cy), ch, font=ff, fill=color, anchor=anchor, stroke_width=stroke, stroke_fill="#000000")
         x += ff.getlength(ch)
 
 
@@ -117,6 +134,21 @@ def fit(line, path, size, max_w, accent, fallback_path=None):
 # ───────────────────────── 화면 요소 ─────────────────────────
 def caption(text, accent):
     """자막 이미지와 놓을 자리. 가로라서 한 줄로 잇고, 너무 길면 쇼츠의 두 줄 그대로"""
+    if TPL and CFG.get("caption_style") == "strip":  # 맨 아래 얇은 검정 띠(전체 폭, y 990~1080) 안에 46px 한 줄 — 화면 안 요소를 줄일 때
+        r, size = fit(text.replace("\n", " "), F_BOLD, 46, 1800, accent)
+        im = Image.new("RGBA", (W, 90), (10, 10, 10, 255))
+        draw_runs(ImageDraw.Draw(im), (W - width_of(r)) / 2, 45, r)
+        return im, 0, 990
+    if TPL:  # 템플릿: Pretendard Bold 62px 한 줄, 검정 박스(좌우 36, 높이 110, 반경 14, 불투명도 82%), 박스 윗변 y 902
+        r, size = fit(text.replace("\n", " "), F_BOLD, 62, 1700, accent)
+        if size < 62:
+            WARN.append(f"자막이 길어 글자를 {size}px 로 줄였습니다: {plain(text)}")
+        w = int(width_of(r)) + 72
+        im = Image.new("RGBA", (w, 110), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle([0, 0, w - 1, 109], radius=14, fill=(10, 10, 10, 209))
+        draw_runs(d, 36, 55, r)
+        return im, (W - w) // 2, 902
     f = font(F_BLACK, CAP_SIZE)
     one = runs_of(text.replace("\n", " "), f, accent)
     lines = [one] if width_of(one) <= CAP_MAX_W else [runs_of(l, f, accent) for l in text.split("\n")]
@@ -162,6 +194,89 @@ def lower_third(profile, accent):
     for i, t in enumerate(profile["meta"]):
         d.text((62 + wn + 26, h / 2 + (i - (len(profile["meta"]) - 1) / 2) * 40), t, font=fm, fill=GRAY, anchor="lm")
     return im
+
+
+def tpl_line(d, y, line, path, size, color=None, x=None, max_w=1720):
+    """템플릿 글자 한 줄(윗변 y). x 가 없으면 가운데. 써라운드에 없는 글자(·)는 프리텐다드로"""
+    r, _ = fit(line, path, size, max_w, color or WHITE, F_BOLD if path == F_TITLE else None)
+    if color:
+        r = [(ch, ff, color) for ch, ff, _ in r]
+    cw = d.im.size[0]
+    draw_runs(d, (cw - width_of(r)) / 2 if x is None else x, y, r, anchor="la")
+    return width_of(r)
+
+
+def name_tag(profile, accent):
+    """템플릿 이름 자막: 강조색 막대 12 + 검정 박스 768×140"""
+    im = Image.new("RGBA", (780, 140), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if CFG.get("name_bar", True):  # "name_bar": false 면 왼쪽 강조색 막대 없이 검정 박스만
+        d.rectangle([0, 0, 11, 139], fill=accent)
+    d.rectangle([12, 0, 779, 139], fill=(10, 10, 10, 255))
+    if isinstance(profile["meta"], list):  # 쇼츠 틀 프로필: 이름 옆에 소개 두 줄
+        fn, fm = font(F_BLACK, 56), font(F_BOLD, 30)
+        d.text((50, 70), profile["name"], font=fn, fill=WHITE, anchor="lm")
+        x = 50 + fn.getlength(profile["name"]) + 26
+        for i, t in enumerate(profile["meta"]):
+            d.text((x, 70 + (i - (len(profile["meta"]) - 1) / 2) * 42), t, font=fm, fill=GRAY, anchor="lm")
+    else:
+        d.text((50, 18), profile["name"], font=font(F_BLACK, 52), fill=WHITE, anchor="la")
+        d.text((50, 84), profile["meta"], font=font(F_BOLD, 34), fill=DIM, anchor="la")
+    return im
+
+
+def meta_line(profile):
+    m = profile["meta"]
+    return "  ·  ".join(m) if isinstance(m, list) else m
+
+
+def title_card():
+    im = Image.new("RGB", (W, H), BAR)
+    d = ImageDraw.Draw(im)
+    t = CFG.get("title_card") or CFG["title"]
+    kick = CFG.get("thumb", {}).get("kicker")
+    if kick:  # 썸네일과 똑같이: 제목 위 작은 한 줄
+        tpl_line(d, 236, kick, F_BLACK, 52, ACCENT)
+    tpl_line(d, 330, t[0], F_TITLE, 150)
+    tpl_line(d, 510, t[1], F_TITLE, 150, ACCENT)
+    p = CFG["profile"]
+    tpl_line(d, 800, p["name"], F_BLACK, 54)
+    tpl_line(d, 875, meta_line(p), F_BOLD, 38, DIM)
+    return im
+
+
+def section_card(k, text):
+    im = Image.new("RGB", (W, H), BAR)
+    d = ImageDraw.Draw(im)
+    tpl_line(d, 330, f"{k:02d}", F_TITLE, 220, ACCENT, x=160)
+    d.rectangle([160, 600, 400, 612], fill=ACCENT)
+    tpl_line(d, 660, text, F_TITLE, 96, x=160, max_w=1600)
+    return im
+
+
+def outro_card():
+    im = Image.new("RGB", (W, H), BAR)
+    d = ImageDraw.Draw(im)
+    o = CFG.get("outro") or ["다음 영상도", "같이 보세요"]
+    if CFG.get("outro_videos", True):
+        tpl_line(d, 110, o[0], F_TITLE, 96)
+        tpl_line(d, 225, o[1], F_TITLE, 96, ACCENT)
+        for x in (190, 1010):  # 추천 영상 자리(유튜브 최종 화면이 덮는다)
+            d.rounded_rectangle([x, 400, x + 720, 805], radius=14, outline="#3A3A3A", width=3)
+        d.ellipse([880, 860, 1040, 1020], outline="#3A3A3A", width=3)  # 구독 버튼 자리
+    else:  # 이을 영상이 아직 없을 때: 구독 안내만(문구 + 가운데 구독 버튼 자리)
+        tpl_line(d, 250, o[0], F_TITLE, 110)
+        tpl_line(d, 385, o[1], F_TITLE, 110, ACCENT)
+        d.ellipse([880, 590, 1040, 750], outline="#3A3A3A", width=3)
+    p = CFG["profile"]
+    d.text((160, 915), p["name"], font=font(F_BLACK, 40), fill=WHITE, anchor="la")
+    d.text((W - 160, 921), meta_line(p), font=font(F_BOLD, 30), fill=DIM, anchor="ra")
+    return im
+
+
+def section_text(k, ep):
+    s = CFG.get("sections")
+    return s[k - 1] if s else plain(" ".join(ep["title"]))
 
 
 def card(k, n, ep):
@@ -211,7 +326,7 @@ def load_episodes():
                     "parts": [(round(a * 30) / 30, round(b * 30) / 30) for a, b in plan["parts"]],
                     "tail": plan.get("tail", 0), "speed": plan.get("speed", 1.0), "title": plan["title"],
                     "caps": caps, "question": question, "crop": plan.get("crop") or CFG["crop"],
-                    "accent": ROTATION[(plan["post_no"] - 1) % len(ROTATION)] if plan.get("post_no") else ROTATION[0]})
+                    "accent": ACCENT or (ROTATION[(plan["post_no"] - 1) % len(ROTATION)] if plan.get("post_no") else ROTATION[0])})
     return eps
 
 
@@ -221,6 +336,8 @@ def crops(ep):
     ww = min(sw, round(sh * 16 / 9 / 2) * 2)
     wh = round(ww * 9 / 16 / 2) * 2
     wide = [(sw - ww) // 2, (sh - wh) // 2, ww, wh]
+    if CFG.get("wide"):  # 넓은 화면을 원본 전체 대신 정해 준 범위로(가장자리에 걸린 물건을 빼려고)
+        wide = list(CFG["wide"])
     if CFG.get("tight"):
         return wide, list(CFG["tight"])
     z = CFG.get("zoom", 0.75)
@@ -268,7 +385,7 @@ ENC = ["-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_f
 
 def build_episode(k, n, ep, profile, path, check_only=False):
     wide, tight = crops(ep)
-    shots = shot_plan(ep, (k - 1) % 2)  # 편마다 첫 화면을 번갈아(홀수 편은 넓게, 짝수 편은 가깝게 시작)
+    shots = shot_plan(ep, ep.get("first_shot", (k - 1) % 2))  # 편마다 첫 화면을 번갈아(홀수 편은 넓게, 짝수 편은 가깝게 시작)
     sp, parts, tail, acc = ep["speed"], ep["parts"], ep["tail"], ep["accent"]
     WIDE = f"crop={wide[2]}:{wide[3]}:{wide[0]}:{wide[1]},scale={W}:{H}:flags=lanczos,setsar=1"
     TIGHT = f"crop={tight[2]}:{tight[3]}:{tight[0]}:{tight[1]},scale={W}:{H}:flags=lanczos,setsar=1"
@@ -276,7 +393,8 @@ def build_episode(k, n, ep, profile, path, check_only=False):
     total = (sum(b - a for a, b in parts) + tail) / sp
     tmp = WORK / f"ep{k:02d}"
     tmp.mkdir(exist_ok=True)
-    chip(k, ep["title"], acc).save(tmp / "chip.png")
+    if not TPL:
+        chip(k, ep["title"], acc).save(tmp / "chip.png")
     caps = [(to_out(ep, c[0]), to_out(ep, ep["caps"][i + 1][0]) if i + 1 < len(ep["caps"]) else total, c[1])
             for i, c in enumerate(ep["caps"])]
 
@@ -288,10 +406,14 @@ def build_episode(k, n, ep, profile, path, check_only=False):
             run(["ffmpeg", "-y", "-v", "error", "-ss", f"{src_t:.3f}", "-i", ep["src"], "-frames:v", "1",
                  "-vf", flt + ("," + grade if grade else ""), raw])
             im = Image.open(raw).convert("RGBA")
-            im.alpha_composite(Image.open(tmp / "chip.png"), (48, 44))
+            if not TPL:
+                im.alpha_composite(Image.open(tmp / "chip.png"), (48, 44))
             if k == 1 and profile:
-                lt = lower_third(profile, acc)
-                im.alpha_composite(lt, (64, 800 - lt.height // 2))
+                if TPL:
+                    im.alpha_composite(name_tag(profile, acc), (120, 820 - TPL_NAME_LIFT))
+                else:
+                    lt = lower_third(profile, acc)
+                    im.alpha_composite(lt, (64, 800 - lt.height // 2))
             c, x, y = caption(caps[i][2], acc)
             im.alpha_composite(c, (x, y))
             im.convert("RGB").save(WORK / f"check_ep{k:02d}_{name}.jpg", quality=90)
@@ -318,10 +440,20 @@ def build_episode(k, n, ep, profile, path, check_only=False):
     fc.append("".join(f"[v{i}][a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]setpts=PTS/{sp},fps=30,format=yuv420p" + ("," + grade if grade else "") + "[vs]")
     fc.append(f"[ac]atempo={sp},loudnorm=I=-16:TP=-1.5:LRA=11,aformat=sample_rates=48000:channel_layouts=stereo[a]")
-    inputs += ["-i", tmp / "chip.png"]
-    fc.append(f"[vs][{n_in}:v]overlay=48:44[b0]")
-    last, idx = "b0", n_in + 1
-    if k == 1 and profile:  # 첫 편 앞부분에만 이름표(아래 왼쪽, 1~7초)
+    if TPL:
+        fc.append("[vs]null[b0]")
+        last, idx = "b0", n_in
+    else:
+        inputs += ["-i", tmp / "chip.png"]
+        fc.append(f"[vs][{n_in}:v]overlay=48:44[b0]")
+        last, idx = "b0", n_in + 1
+    if k == 1 and profile and TPL:  # 템플릿 이름 자막: 첫 편 1~4.8초
+        name_tag(profile, acc).save(tmp / "tag.png")
+        inputs += ["-loop", "1", "-framerate", "30", "-t", "6", "-i", tmp / "tag.png"]
+        fc.append(f"[{idx}:v]format=rgba,fade=t=in:st=1:d=0.3:alpha=1,fade=t=out:st=4.5:d=0.3:alpha=1[tg]")
+        fc.append(f"[{last}][tg]overlay=120:{820 - TPL_NAME_LIFT}:eof_action=pass[b1]")
+        last, idx = "b1", idx + 1
+    elif k == 1 and profile:  # 첫 편 앞부분에만 이름표(아래 왼쪽, 1~7초)
         lt = lower_third(profile, acc)
         lt.save(tmp / "tag.png")
         inputs += ["-loop", "1", "-framerate", "30", "-t", "8", "-i", tmp / "tag.png"]
@@ -345,9 +477,91 @@ def build_episode(k, n, ep, profile, path, check_only=False):
 
 def episode_key(k, n, ep, profile):
     wide, tight = crops(ep)
-    blob = json.dumps([VERSION, k, n, ep["plan_text"], wide, tight, CFG.get("cutin", 11), CFG.get("grade"),
+    blob = json.dumps([VERSION, TPL, ACCENT, CFG.get("name_bar", True), CFG.get("caption_style"), ep["parts"], ep["caps"], k, n, ep["plan_text"], wide, tight, CFG.get("cutin", 11), CFG.get("grade"),
                        profile if k == 1 else None, str(ep["src"])], ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(blob.encode()).hexdigest()
+
+
+def build_still(im, d, path):
+    png = Path(str(path)[:-4] + ".png")
+    im.save(png)
+    run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-framerate", "30", "-t", f"{d}", "-i", png,
+         "-f", "lavfi", "-t", f"{d}", "-i", "anullsrc=r=48000:cl=stereo",
+         "-vf", f"fade=t=in:st=0:d=0.25,fade=t=out:st={d - 0.25:.2f}:d=0.25,format=yuv420p", "-shortest", *ENC, path])
+
+
+def hook_episode(eps):
+    """맨 앞 핵심 한마디: 편 하나에서 구간만 잘라 쓴다"""
+    h = CFG["hook"]
+    ep = dict(eps[h["episode"] - 1])
+    ep["parts"] = [(round(a * 30) / 30, round(b * 30) / 30) for a, b in h["parts"]]
+    ep["tail"] = 0
+    ep["first_shot"] = 0 if h.get("shot") == "wide" else 1  # 손짓을 보여 주려면 "shot": "wide"
+    if h.get("captions"):
+        ep["caps"] = [[float(c["from"]), c["text"]] for c in h["captions"]]
+    else:
+        ep["caps"] = [c for c in ep["caps"] if any(a <= c[0] < b for a, b in ep["parts"])]
+    return ep
+
+
+def hook_badge(text, path):
+    """훅 영상 오른쪽 위에 강조색 딱지를 얹어 다시 인코딩한다(소리는 그대로)"""
+    f = font(F_BLACK, 44)
+    tw = int(f.getlength(text))
+    im = Image.new("RGBA", (tw + 56, 80), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, tw + 55, 79], radius=14, fill=ACCENT or "#FFFFFF")
+    d.text((28, 40), text, font=f, fill=(10, 10, 10), anchor="lm")
+    png, tmp = WORK / "hook_badge.png", WORK / "hook_nobadge.mp4"
+    im.save(png)
+    path.replace(tmp)
+    run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-i", png, "-filter_complex", f"[0:v][1:v]overlay={W - 70 - (tw + 56)}:56[v]",
+         "-map", "[v]", "-map", "0:a", *ENC[:-10], "-video_track_timescale", "30000", "-c:a", "copy", path])
+
+
+def thumbnail_tpl(eps, path):
+    """썸네일 A(1280×720): 왼쪽 검정 면에 제목 2줄, 오른쪽 540×720 에 얼굴 중심 세로 크롭(자막 없는 장면)"""
+    ep = eps[0]
+    th = CFG.get("thumb", {})
+    t = th.get("t", ep["parts"][0][0] + 1)
+    sw, sh = (int(v) for v in probe(ep["src"], "stream=width,height").split(",")[:2])
+    cw = round(sh * 3 / 4 / 2) * 2
+    x, _, w, _ = ep["crop"]
+    cr = th.get("crop") or [max(0, min(round(x + w / 2 - cw / 2), sw - cw)), 0, cw, sh]
+    raw = WORK / "thumb_raw.png"
+    grade = ep["plan"].get("grade") if CFG.get("grade", "plan") == "plan" else CFG.get("grade")
+    run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.3f}", "-i", ep["src"], "-frames:v", "1", "-vf",
+         f"crop={cr[2]}:{cr[3]}:{cr[0]}:{cr[1]},scale=540:720:flags=lanczos" + ("," + grade if grade else ""), raw])
+    im = Image.new("RGB", (1280, 720), BAR)
+    im.paste(Image.open(raw).convert("RGB"), (740, 0))
+    d = ImageDraw.Draw(im)
+    # 2026-12-04 사용자 의견("제목·프로필이 약하다")으로 규격을 키움: 제목 118px, 윗줄 작은 글씨(kicker), 강조색 배지 프로필
+    kick = th.get("kicker")
+    if kick:
+        d.text((66, 96), kick, font=font(F_BLACK, 40), fill=ACCENT, anchor="la")
+    y1, y2 = (170, 316) if kick else (150, 296)
+    for y, line, color in ((y1, CFG["title"][0], None), (y2, CFG["title"][1], ACCENT)):
+        r, size = fit(line, F_TITLE, 118, 640, color or WHITE, F_BLACK)
+        if size < 118:
+            WARN.append(f"썸네일 제목이 길어 {size}px 로 줄였습니다: {line}")
+        if color:
+            r = [(ch, ff, color) for ch, ff, _ in r]
+        draw_runs(d, 64, y, r, anchor="la")
+    tp = th.get("profile")
+    if tp:  # 쇼츠 틀 아래 프로필 그대로(이름 + 소개 두 줄) — 2026-12-04 사용자 지시: 썸네일에 "카박준쌤" 대신 이것
+        fn, fm = font(F_BLACK, 58), font(F_BOLD, 30)
+        d.text((64, 606), tp["name"], font=fn, fill=WHITE, anchor="lm")  # 앞의 강조색 막대는 사용자가 빼 달라고 함
+        x = 64 + fn.getlength(tp["name"]) + 26
+        for i, t in enumerate(tp["meta"]):
+            d.text((x, 606 + (i - (len(tp["meta"]) - 1) / 2) * 42), t, font=fm, fill=GRAY, anchor="lm")
+    else:
+        fb, fn = font(F_BLACK, 34), font(F_BLACK, 50)
+        bw = fb.getlength("KAIST 박사") + 44
+        d.rounded_rectangle([64, 574, 64 + bw, 638], radius=12, fill=ACCENT)
+        d.text((86, 606), "KAIST 박사", font=fb, fill=BAR, anchor="lm")
+        d.text((64 + bw + 22, 606), "카박준쌤", font=fn, fill=WHITE, anchor="lm")
+    im.save(path)
+    raw.unlink()
 
 
 def build_card(k, n, ep, path):
@@ -413,17 +627,37 @@ def main():
     w0, t0 = crops(eps[0])
     print(f"넓은 화면 {w0} / 가까운 화면 {t0}")
 
-    if "--check" in flags:
+    if "--thumb" in flags:  # 썸네일만 다시
+        (thumbnail_tpl if TPL else thumbnail)(eps, thumb)
+        print(f"썸네일: {thumb}")
+    elif "--check" in flags:
         for k, ep in enumerate(eps, 1):
-            card(k, n, ep).save(WORK / f"card_{k:02d}.png")
+            (section_card(k, section_text(k, ep)) if TPL else card(k, n, ep)).save(WORK / f"card_{k:02d}.png")
             build_episode(k, n, ep, profile, None, check_only=True)
-        thumbnail(eps, WORK / "check_thumb.png")
+        if TPL:
+            title_card().save(WORK / "check_title.png")
+            outro_card().save(WORK / "check_outro.png")
+            if CFG.get("hook"):
+                build_episode(0, n, hook_episode(eps), None, None, check_only=True)
+        (thumbnail_tpl if TPL else thumbnail)(eps, WORK / "check_thumb.png")
         print(f"확인용 이미지: {WORK}")
     else:
         files, chapters, t = [], [], 0.0
+        if TPL:
+            if CFG.get("hook"):
+                build_episode(0, n, hook_episode(eps), None, WORK / "hook.mp4")
+                if CFG["hook"].get("badge"):  # 오른쪽 위 딱지(예: "프리뷰") — 훅이 본편이 아니라 미리 보기임을 알린다
+                    hook_badge(CFG["hook"]["badge"], WORK / "hook.mp4")
+                files.append(WORK / "hook.mp4")
+            build_still(title_card(), 2.5, WORK / "title.mp4")
+            files.append(WORK / "title.mp4")
+            t = sum(float(probe(f, "format=duration", None)) for f in files)
         for k, ep in enumerate(eps, 1):
             cpath, epath, keyf = WORK / f"card_{k:02d}.mp4", WORK / f"ep{k:02d}.mp4", WORK / f"ep{k:02d}.key"
-            build_card(k, n, ep, cpath)
+            if TPL:
+                build_still(section_card(k, section_text(k, ep)), CFG.get("card", 1.8), cpath)
+            else:
+                build_card(k, n, ep, cpath)
             key = episode_key(k, n, ep, profile)
             if not (epath.exists() and keyf.exists() and keyf.read_text() == key) or "--force" in flags:
                 build_episode(k, n, ep, profile, epath)
@@ -434,6 +668,10 @@ def main():
             for f in (cpath, epath):
                 files.append(f)
                 t += float(probe(f, "format=duration", None))
+        if TPL:
+            build_still(outro_card(), CFG.get("outro_sec", 6), WORK / "outro.mp4")
+            files.append(WORK / "outro.mp4")
+            t += float(probe(WORK / "outro.mp4", "format=duration", None))
         lst = WORK / "concat.txt"
         lst.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
         # 그대로 붙이지(-c copy) 않고 한 번에 다시 인코딩한다 — 카드와 편 영상의 인코딩 정보가 달라서
@@ -447,7 +685,7 @@ def main():
         run(["ffmpeg", "-y", "-v", "error", "-i", out, "-vf", "scale=1280:720:flags=lanczos", "-r", "30",
              "-c:v", "libx264", "-preset", "medium", "-crf", "25", "-level", "3.1", "-b:a", "128k", *std,
              OUT_DIR / f"{CFG['out']}_확인용720p.mp4"])
-        thumbnail(eps, thumb)
+        (thumbnail_tpl if TPL else thumbnail)(eps, thumb)
         dur = float(probe(out, "format=duration", None))
         info = [f"# {CFG.get('yt_title') or ' '.join(CFG['title'])}", "", CFG.get("desc", ""), ""]
         for i, (ct, ep) in enumerate(chapters):
