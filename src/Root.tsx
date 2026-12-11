@@ -16,6 +16,7 @@ import { HighlightShorts, shortsDuration } from "./LectureHighlight/Shorts";
 import { HighlightThumbnail } from "./LectureHighlight/Thumbnail";
 import { ParentQnA, parentQnADuration } from "./ParentQnA";
 import { EPISODES } from "./ParentQnA/qna";
+import { EventReel, EVENT_REEL_DURATION } from "./EventReel";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 
@@ -24,6 +25,7 @@ import { Logo } from "./HelloWorld/Logo";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition id="EventReelP9" component={EventReel} durationInFrames={EVENT_REEL_DURATION} fps={30} width={1080} height={1920} />
       <Composition
         id="ParentQnAShorts"
         component={ParentQnA}
