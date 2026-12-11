@@ -42,6 +42,7 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
 """
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -52,7 +53,7 @@ SKILL = Path(__file__).resolve().parent.parent
 FONTS = SKILL.parent / "shorts-remaster" / "fonts"
 F_TITLE, F_BLACK, F_BOLD = FONTS / "Cafe24Ssurround.ttf", FONTS / "Pretendard-Black.ttf", FONTS / "Pretendard-Bold.ttf"
 
-VERSION = "2"  # 화면 구성(자막·칩·화면 크기 바꾸기)을 바꾸면 올린다 → 편별 중간 영상을 다시 만든다
+VERSION = "3"  # 화면 구성(자막·칩·화면 크기 바꾸기)을 바꾸면 올린다 → 편별 중간 영상을 다시 만든다
 W, H = 1920, 1080
 BAR, WHITE, GRAY, DIM = "#0A0A0A", "#FFFFFF", "#C4C4C4", "#9A9A9A"
 # 리마스터 틀의 강조색 순서(게시물 번호로 정해짐) — 챕터 색으로 그대로 쓴다
@@ -439,7 +440,16 @@ def build_episode(k, n, ep, profile, path, check_only=False):
         fc.append(f"[{i}:a]asetpts=PTS-STARTPTS,afade=t=in:d={FADE},afade=t=out:st={e - a - FADE:.3f}:d={FADE}[a{i}]")
     fc.append("".join(f"[v{i}][a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=1[vc][ac]")
     fc.append(f"[vc]setpts=PTS/{sp},fps=30,format=yuv420p" + ("," + grade if grade else "") + "[vs]")
-    fc.append(f"[ac]atempo={sp},loudnorm=I=-16:TP=-1.5:LRA=11,aformat=sample_rates=48000:channel_layouts=stereo[a]")
+    # 음량: 먼저 한 번 재서 조각 전체에 같은 크기(dB)만 더한다. 자동 보정(loudnorm 한 번 돌리기)은 조각 첫 몇 초 동안
+    # 크기를 계속 바꿔서, 화면이 같아도 "슬로우 모션처럼 늘어져" 보였다(2026-12-11 사용자 확인 — 프리뷰와 1번 편 첫머리)
+    afc = [x for x in fc if x.startswith("[") and ":a]" in x.split("]")[0] + "]"]
+    afc.append("".join(f"[a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1,atempo={sp},ebur128=peak=true[m]")
+    log = subprocess.run([str(c) for c in ["ffmpeg", "-hide_banner", "-nostats", *inputs, "-filter_complex", ";".join(afc),
+                                           "-map", "[m]", "-f", "null", "-"]], capture_output=True, text=True).stderr
+    loud = [float(x) for x in re.findall(r"\n\s+I:\s+(-?[\d.]+) LUFS", log)]
+    peak = [float(x) for x in re.findall(r"Peak:\s+(-?[\d.]+) dBFS", log)]
+    gain = min(-16 - loud[-1], -1.5 - peak[-1]) if loud and peak and loud[-1] > -60 else 0.0
+    fc.append(f"[ac]atempo={sp},volume={gain:.2f}dB,aformat=sample_rates=48000:channel_layouts=stereo[a]")
     if TPL:
         fc.append("[vs]null[b0]")
         last, idx = "b0", n_in
