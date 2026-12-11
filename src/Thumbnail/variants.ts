@@ -122,9 +122,9 @@ export const L03_VARIANTS: ThumbVariant[] = [
       kicker: L03_KICKER,
       photo: L03_PHOTO,
       lines: [
-        { text: "선행 빨랐던 아이가", size: 104 },
-        { text: "고등에서", size: 104 },
-        { text: "[[무너지는 이유]]", size: 132 },
+        // 사용자 확정(2026-12-11): 두 줄. 둘 다 길어서 폭 한도(680px)에 맞춰 자동으로 줄어든다
+        { text: "수학 선행 빨랐던 아이가", size: 112 },
+        { text: "고등에서 [[무너지는 이유]]", size: 112 },
       ],
     },
   },
