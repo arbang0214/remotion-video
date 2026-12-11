@@ -27,7 +27,7 @@ export type ThumbnailProps = {
   underline?: boolean | "crayon"; // 강조 단어 밑줄 — true: 곧은 띠, crayon: 크레파스로 그은 듯한 선
   font?: ThumbFont;
   kickerStyle?: "plain" | "tape"; // tape: 부제를 마스킹 테이프 띠 위에
-  profile?: { badge: string; name: string }; // 오른쪽 아래 이름표: 강조색 딱지 + 흰 이름
+  profile?: { lines: string[]; name: string }; // 오른쪽 아래 포스트잇: 작은 줄들 + 큰 이름(손글씨)
   maxWidth?: number; // 헤드라인 폭 한도(px), 기본 680. 얼굴에 닿지 않는 만큼만 넓힌다
 };
 
@@ -271,8 +271,8 @@ export const LONGFORM_ROTATION = [
 // 롱폼 번호(kj_L03 → 3) → 강조색. 이 디자인을 처음 쓴 L03 이 코랄이라 거기서부터 순서대로: L04 라임, L05 머스타드, …
 export const longformAccent = (no: number) => LONGFORM_ROTATION[(((no + 1) % 6) + 6) % 6].color;
 
-// 이름표(사용자 요청 2026-12-11: 썸네일에 카이스트 박사·이강준 선생님 프로필)
-export const LONGFORM_PROFILE = { badge: "KAIST 수학 박사", name: "이강준T" };
+// 프로필 포스트잇(사용자 지정 문구 2026-12-11 — "카이스트 수학 박사"가 아니다)
+export const LONGFORM_PROFILE = { lines: ["카이스트 학사/석사/박사", "대치동캐슬수학센터"], name: "이강준" };
 
 export const longformThumb = (o: {
   id: string;

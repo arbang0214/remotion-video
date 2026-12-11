@@ -172,15 +172,16 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
   profile,
 }) => {
   const [font] = useState(() => FONTS[fontId]());
+  const [hand] = useState(() => FONTS.gaegu()); // 포스트잇 손글씨
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender("글꼴 불러오기"));
 
   useEffect(() => {
-    font.load().then(() => {
+    Promise.all([font.load(), hand.load()]).then(() => {
       setReady(true);
       continueRender(handle);
     });
-  }, [font, handle]);
+  }, [font, hand, handle]);
 
   const tape = kickerStyle === "tape";
 
@@ -215,33 +216,35 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
         }}
       />
       {profile ? (
-        // 이름표: 인물 옷 위 오른쪽 아래. 강조색 딱지 + 흰 이름(그림자만, 외곽선·박스 없음)
+        // 프로필 포스트잇: 노란 메모지를 살짝 기울여 붙이고 손글씨로 적는다. 위쪽은 접착면이라 조금 어둡게, 아래는 들뜬 그림자
         <div
           style={{
             position: "absolute",
-            right: 44,
-            bottom: 40,
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-            filter: "drop-shadow(0 2px 6px rgba(0,0,0,.55))",
+            right: 30,
+            bottom: 24,
+            transform: "rotate(3deg)",
+            filter: "drop-shadow(0 10px 12px rgba(0,0,0,.45))",
           }}
         >
           <div
             style={{
-              padding: "9px 18px 10px",
-              borderRadius: 10,
-              background: accent,
-              color: "#15171a",
-              fontSize: 30,
-              fontWeight: font.mid,
-              lineHeight: 1,
+              padding: "20px 20px 13px",
+              background: "linear-gradient(180deg, #ecd66a 0%, #f8e786 14%, #fbec93 100%)",
+              borderRadius: "2px 2px 14px 3px / 2px 2px 5px 3px",
+              fontFamily: hand.family,
+              color: "#23262b",
+              textAlign: "center",
+              letterSpacing: -2,
               whiteSpace: "pre",
             }}
           >
-            {profile.badge}
+            {profile.lines.map((l, i) => (
+              <div key={i} style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.2 }}>
+                {l}
+              </div>
+            ))}
+            <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.08, marginTop: 1, letterSpacing: 0 }}>{profile.name}</div>
           </div>
-          <div style={{ color: "#fff", fontSize: 42, fontWeight: font.heavy, lineHeight: 1, whiteSpace: "pre" }}>{profile.name}</div>
         </div>
       ) : null}
       {/* 글자 묶음(키커 → 헤드라인 → 이름)을 세로 가운데에: 위·아래 여백이 같다 */}
