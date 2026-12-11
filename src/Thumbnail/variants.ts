@@ -22,6 +22,7 @@ export type ThumbnailProps = {
   name?: string; // "" 이면 이름 줄을 뺀다
   photo?: ThumbPhoto;
   underline?: boolean; // 강조 단어 아래 강조색 밑줄
+  maxWidth?: number; // 헤드라인 폭 한도(px), 기본 680. 얼굴에 닿지 않는 만큼만 넓힌다
 };
 
 // 쇼츠 썸네일과 같은 강조색
@@ -221,6 +222,21 @@ export const L03B_VARIANTS: ThumbVariant[] = [
       underline: true,
       lines: [
         { text: "수학 선행 빨랐던 아이가", size: 112 },
+        { text: "고등에서 [[무너지는 이유]]", size: 112 },
+      ],
+    },
+  },
+  {
+    // 4(사용자 제안): 윗줄 작게, "고등에서 무너지는 이유" 한 줄 크게
+    id: "L03-B4",
+    props: {
+      accent: ACCENTS.coral,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      name: "",
+      maxWidth: 810,
+      lines: [
+        { text: "수학 선행 빨랐던 아이가", size: 56, weight: 700, dim: true },
         { text: "고등에서 [[무너지는 이유]]", size: 112 },
       ],
     },

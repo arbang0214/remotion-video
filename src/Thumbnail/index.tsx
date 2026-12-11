@@ -23,12 +23,13 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
-const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean; underline: boolean }> = ({
+const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean; underline: boolean; maxWidth: number }> = ({
   line,
   accent,
   ready,
   first,
   underline,
+  maxWidth,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(line.size);
@@ -38,9 +39,9 @@ const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: b
     if (!ready || !ref.current) return;
     // 지정 크기로 잰 폭이 한도를 넘으면 그 비율만큼 줄인다
     const w = ref.current.getBoundingClientRect().width;
-    if (w > MAX_TEXT_W) setSize(Math.floor((line.size * MAX_TEXT_W) / w));
+    if (w > maxWidth) setSize(Math.floor((line.size * maxWidth) / w));
     continueRender(handle);
-  }, [ready, handle, line.size]);
+  }, [ready, handle, line.size, maxWidth]);
 
   return (
     <div
@@ -92,6 +93,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
   name = DEFAULT_NAME,
   photo = KMO_PHOTO,
   underline = false,
+  maxWidth = MAX_TEXT_W,
 }) => {
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender("글꼴 불러오기"));
@@ -159,7 +161,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
           {kicker}
         </div>
         {lines.map((l, i) => (
-          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} underline={underline} />
+          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} underline={underline} maxWidth={maxWidth} />
         ))}
         {name ? (
           <div
