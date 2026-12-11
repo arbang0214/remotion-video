@@ -1,6 +1,7 @@
 // 유튜브 롱폼 썸네일(다크 차콜) — "테스트 및 비교"에 거는 문구 묶음.
-// 한 줄 안에서 [[ ]] 로 감싼 부분만 강조색. 줄 위치(top)·크기(size)는 1280×720 기준 px.
-export type ThumbLine = { text: string; top: number; size: number };
+// 한 줄 안에서 [[ ]] 로 감싼 부분만 강조색. 크기(size)는 1280×720 기준 px.
+// 줄 위치는 적지 않는다: 키커·헤드라인·이름 묶음을 세로 가운데에 놓아 위·아래 여백이 같아진다.
+export type ThumbLine = { text: string; size: number };
 
 export type ThumbPhoto = {
   src: string; // public/ 기준 경로(배경 없는 PNG)
@@ -26,21 +27,24 @@ export const ACCENTS = {
   sky: "#93D9F0",
 } as const;
 
-// 임시 인물 컷: KMO·KJMO 촬영본 한 장면에서 배경을 딴 것. 최종본이 오면 photo.src 만 바꾼다.
-// 얼굴이 화면 높이의 약 1/3, 머리끝 y≈160, 얼굴 중심 x≈1030(참고 이미지와 같은 자리).
-// 이 컷은 여백 없이 잘라 둔 622×715 이라 폭 700 이면 지시문의 "약 780×1040 캔버스"와 같은 인물 크기가 된다.
+// 인물 컷(임시본): 촬영본 한 장면에서 배경을 딴 것, 여백 없이 잘라 둠. 최종본이 오면 photo.src 만 바꾼다.
+// 얼굴이 화면 높이의 약 1/3, 머리끝 y≈160, 얼굴 중심 x≈1030.
 export const KMO_PHOTO: ThumbPhoto = { src: "thumb/teacher_kmo_cutout.png", width: 700, left: 687, top: 160 };
+export const L03_PHOTO: ThumbPhoto = { src: "thumb/teacher_1120_cutout.png", width: 700, left: 670, top: 160 };
 
-export const KMO_VARIANTS: { id: string; props: ThumbnailProps }[] = [
+export type ThumbVariant = { id: string; props: ThumbnailProps };
+
+// KMO·KJMO 핵심 질문 9가지(kj_L02)
+export const KMO_VARIANTS: ThumbVariant[] = [
   {
     id: "A-lime",
     props: {
       accent: ACCENTS.lime,
       kicker: "KMO · KJMO 학부모 FAQ",
       lines: [
-        { text: "초등 경시,", top: 250, size: 104 },
-        { text: "[[이것부터]]", top: 370, size: 132 },
-        { text: "하세요", top: 510, size: 104 },
+        { text: "초등 경시,", size: 104 },
+        { text: "[[이것부터]]", size: 132 },
+        { text: "하세요", size: 104 },
       ],
     },
   },
@@ -50,9 +54,9 @@ export const KMO_VARIANTS: { id: string; props: ThumbnailProps }[] = [
       accent: ACCENTS.coral,
       kicker: "KMO · KJMO 학부모 FAQ",
       lines: [
-        { text: "KMO vs KJMO", top: 250, size: 100 },
-        { text: "우리 아이는", top: 370, size: 104 },
-        { text: "[[뭐부터?]]", top: 490, size: 132 },
+        { text: "KMO vs KJMO", size: 100 },
+        { text: "우리 아이는", size: 104 },
+        { text: "[[뭐부터?]]", size: 132 },
       ],
     },
   },
@@ -62,9 +66,9 @@ export const KMO_VARIANTS: { id: string; props: ThumbnailProps }[] = [
       accent: ACCENTS.orange,
       kicker: "학부모님이 제일 많이 묻는 9가지",
       lines: [
-        { text: "경시 시작 전,", top: 250, size: 104 },
-        { text: "[[이것부터]]", top: 370, size: 132 },
-        { text: "확인하세요", top: 510, size: 104 },
+        { text: "경시 시작 전,", size: 104 },
+        { text: "[[이것부터]]", size: 132 },
+        { text: "확인하세요", size: 104 },
       ],
     },
   },
@@ -74,8 +78,8 @@ export const KMO_VARIANTS: { id: string; props: ThumbnailProps }[] = [
       accent: ACCENTS.mint,
       kicker: "수학경시 학부모 FAQ",
       lines: [
-        { text: "선행 안 끝나도", top: 270, size: 112 },
-        { text: "경시 [[가능할까?]]", top: 405, size: 112 },
+        { text: "선행 안 끝나도", size: 112 },
+        { text: "경시 [[가능할까?]]", size: 112 },
       ],
     },
   },
@@ -85,10 +89,86 @@ export const KMO_VARIANTS: { id: string; props: ThumbnailProps }[] = [
       accent: ACCENTS.sky,
       kicker: "수학경시 학부모 FAQ",
       lines: [
-        { text: "KMO·KJMO", top: 250, size: 104 },
-        { text: "[[차이,]]", top: 370, size: 132 },
-        { text: "초등은 여기부터", top: 510, size: 96 },
+        { text: "KMO·KJMO", size: 104 },
+        { text: "[[차이,]]", size: 132 },
+        { text: "초등은 여기부터", size: 96 },
       ],
     },
   },
 ];
+
+// 수학 선행 핵심 질문 7가지(kj_L03, 11/20 촬영본 29~35편) — 문구는 편 안에 실제로 나오는 이야기만
+const L03_KICKER = "수학 선행 학부모 질문 7가지";
+export const L03_VARIANTS: ThumbVariant[] = [
+  {
+    // 30편: 고3 과정까지 끝내고 전교 3등으로 입학한 친구
+    id: "L03-A-lime",
+    props: {
+      accent: ACCENTS.lime,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      lines: [
+        { text: "선행 다 끝낸", size: 104 },
+        { text: "전교 3등이", size: 104 },
+        { text: "[[무너진 이유]]", size: 132 },
+      ],
+    },
+  },
+  {
+    // 30·31편: 선행이 빨랐는데 고등에서 무너지는 경우
+    id: "L03-B-coral",
+    props: {
+      accent: ACCENTS.coral,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      lines: [
+        { text: "선행 빨랐던 아이가", size: 104 },
+        { text: "고등에서", size: 104 },
+        { text: "[[무너지는 이유]]", size: 132 },
+      ],
+    },
+  },
+  {
+    // 31편: 유형 암기식 공부
+    id: "L03-C-orange",
+    props: {
+      accent: ACCENTS.orange,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      lines: [
+        { text: "수학 선행,", size: 104 },
+        { text: "[[이렇게 하면]]", size: 132 },
+        { text: "무너집니다", size: 104 },
+      ],
+    },
+  },
+  {
+    // 34편: 초4~5에 출발해도 늦지 않다
+    id: "L03-D-mint",
+    props: {
+      accent: ACCENTS.mint,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      lines: [
+        { text: "초5에 시작한 선행,", size: 112 },
+        { text: "[[늦은 걸까요?]]", size: 112 },
+      ],
+    },
+  },
+  {
+    // 30편: 고3 과정까지 끝내고 입학했는데 좋은 성적을 거두지 못함
+    id: "L03-E-sky",
+    props: {
+      accent: ACCENTS.sky,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      lines: [
+        { text: "고3 과정까지", size: 104 },
+        { text: "끝내고도", size: 104 },
+        { text: "[[성적이 안 나온 이유]]", size: 132 },
+      ],
+    },
+  },
+];
+
+export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS } as const;

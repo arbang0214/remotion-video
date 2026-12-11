@@ -11,6 +11,10 @@ const { fontFamily, waitUntilDone } = loadFont("normal", {
 
 const MAX_TEXT_W = 680; // 헤드라인은 왼쪽 약 55% 안 — 얼굴을 가리지 않게
 const DEFAULT_NAME = "카이스트 수학 박사 이강준T";
+// 묶음 안 간격(px): 키커 ↔ 헤드라인, 헤드라인 줄 사이, 헤드라인 ↔ 이름
+const GAP_KICKER = 30;
+const GAP_LINE = 6;
+const GAP_NAME = 30;
 
 // "앞 [[강조]] 뒤" → 조각 배열
 const pieces = (text: string) =>
@@ -19,7 +23,7 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
-const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean }> = ({ line, accent, ready }) => {
+const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean }> = ({ line, accent, ready, first }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(line.size);
   const [handle] = useState(() => delayRender(`헤드라인 폭 맞추기: ${line.text}`));
@@ -36,9 +40,9 @@ const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean }> = ({ l
     <div
       ref={ref}
       style={{
-        position: "absolute",
-        left: 72,
-        top: line.top,
+        alignSelf: "flex-start",
+        marginTop: first ? 0 : GAP_LINE,
+        marginLeft: -4, // 굵은 글자의 왼쪽 여백만큼 당겨 키커·이름과 왼쪽 끝을 맞춘다
         fontSize: size,
         fontWeight: 900,
         letterSpacing: -3,
@@ -97,36 +101,46 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({ lines, accent, kicker, nam
           filter: "drop-shadow(0 0 1.5px rgba(255,255,255,.35)) drop-shadow(0 20px 40px rgba(0,0,0,.6))",
         }}
       />
-      <div style={{ position: "absolute", left: 76, top: 150, width: 64, height: 8, borderRadius: 4, background: accent }} />
+      {/* 글자 묶음(키커 → 헤드라인 → 이름)을 세로 가운데에: 위·아래 여백이 같다 */}
       <div
         style={{
           position: "absolute",
           left: 76,
-          top: 180,
-          fontSize: 26,
-          fontWeight: 700,
-          letterSpacing: 1,
-          color: accent,
-          whiteSpace: "pre",
+          top: 0,
+          bottom: 0,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
         }}
       >
-        {kicker}
-      </div>
-      {lines.map((l, i) => (
-        <Line key={i} line={l} accent={accent} ready={ready} />
-      ))}
-      <div
-        style={{
-          position: "absolute",
-          left: 76,
-          top: 650,
-          fontSize: 26,
-          fontWeight: 500,
-          color: "rgba(255,255,255,.85)",
-          whiteSpace: "pre",
-        }}
-      >
-        {name}
+        <div
+          style={{
+            fontSize: 26,
+            fontWeight: 700,
+            letterSpacing: 1,
+            lineHeight: 1,
+            color: accent,
+            whiteSpace: "pre",
+            marginBottom: GAP_KICKER,
+          }}
+        >
+          {kicker}
+        </div>
+        {lines.map((l, i) => (
+          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} />
+        ))}
+        <div
+          style={{
+            fontSize: 26,
+            fontWeight: 500,
+            lineHeight: 1,
+            color: "rgba(255,255,255,.85)",
+            whiteSpace: "pre",
+            marginTop: GAP_NAME,
+          }}
+        >
+          {name}
+        </div>
       </div>
     </AbsoluteFill>
   );
