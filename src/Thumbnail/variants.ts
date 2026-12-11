@@ -1,7 +1,12 @@
 // 유튜브 롱폼 썸네일(다크 차콜) — "테스트 및 비교"에 거는 문구 묶음.
 // 한 줄 안에서 [[ ]] 로 감싼 부분만 강조색. 크기(size)는 1280×720 기준 px.
 // 줄 위치는 적지 않는다: 키커·헤드라인·이름 묶음을 세로 가운데에 놓아 위·아래 여백이 같아진다.
-export type ThumbLine = { text: string; size: number };
+export type ThumbLine = {
+  text: string;
+  size: number;
+  weight?: 500 | 700 | 900; // 기본 900. 작은 앞줄은 700 으로 두면 큰 줄과 대비가 난다
+  dim?: boolean; // 흰색 80% — 큰 줄을 돋보이게 하는 앞줄용
+};
 
 export type ThumbPhoto = {
   src: string; // public/ 기준 경로(배경 없는 PNG)
@@ -14,8 +19,9 @@ export type ThumbnailProps = {
   lines: ThumbLine[];
   accent: string;
   kicker: string;
-  name?: string;
+  name?: string; // "" 이면 이름 줄을 뺀다
   photo?: ThumbPhoto;
+  underline?: boolean; // 강조 단어 아래 강조색 밑줄
 };
 
 // 쇼츠 썸네일과 같은 강조색
@@ -30,7 +36,8 @@ export const ACCENTS = {
 // 인물 컷(임시본): 촬영본 한 장면에서 배경을 딴 것, 여백 없이 잘라 둠. 최종본이 오면 photo.src 만 바꾼다.
 // 얼굴이 화면 높이의 약 1/3, 머리끝 y≈160, 얼굴 중심 x≈1030.
 export const KMO_PHOTO: ThumbPhoto = { src: "thumb/teacher_kmo_cutout.png", width: 700, left: 687, top: 160 };
-export const L03_PHOTO: ThumbPhoto = { src: "thumb/teacher_1120_cutout.png", width: 700, left: 670, top: 160 };
+// 1120 촬영본 정면 컷(손짓 없음, 눈 또렷한 프레임)
+export const L03_PHOTO: ThumbPhoto = { src: "thumb/teacher_1120_cutout.png", width: 780, left: 623, top: 130 };
 
 export type ThumbVariant = { id: string; props: ThumbnailProps };
 
@@ -171,4 +178,53 @@ export const L03_VARIANTS: ThumbVariant[] = [
   },
 ];
 
-export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS } as const;
+// B안 문구의 배치 시안 — "글자가 빽빽하고 심심하다"는 의견에 대한 비교용
+export const L03B_VARIANTS: ThumbVariant[] = [
+  {
+    // 1: 문구 그대로, 앞줄은 작게·핵심 두 줄은 크게, 이름 줄 뺌
+    id: "L03-B1",
+    props: {
+      accent: ACCENTS.coral,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      name: "",
+      underline: true,
+      lines: [
+        { text: "수학 선행 빨랐던 아이가", size: 54, weight: 700, dim: true },
+        { text: "고등에서", size: 116 },
+        { text: "[[무너지는 이유]]", size: 136 },
+      ],
+    },
+  },
+  {
+    // 2: 문구를 줄인 판
+    id: "L03-B2",
+    props: {
+      accent: ACCENTS.coral,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      name: "",
+      lines: [
+        { text: "선행 빨랐는데", size: 108 },
+        { text: "[[왜 무너질까?]]", size: 140 },
+      ],
+    },
+  },
+  {
+    // 3: 확정한 두 줄 그대로, 이름 줄만 빼고 밑줄
+    id: "L03-B3",
+    props: {
+      accent: ACCENTS.coral,
+      kicker: L03_KICKER,
+      photo: L03_PHOTO,
+      name: "",
+      underline: true,
+      lines: [
+        { text: "수학 선행 빨랐던 아이가", size: 112 },
+        { text: "고등에서 [[무너지는 이유]]", size: 112 },
+      ],
+    },
+  },
+];
+
+export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS } as const;

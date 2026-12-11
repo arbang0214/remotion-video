@@ -23,7 +23,13 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
-const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean }> = ({ line, accent, ready, first }) => {
+const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean; underline: boolean }> = ({
+  line,
+  accent,
+  ready,
+  first,
+  underline,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(line.size);
   const [handle] = useState(() => delayRender(`헤드라인 폭 맞추기: ${line.text}`));
@@ -44,15 +50,34 @@ const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: b
         marginTop: first ? 0 : GAP_LINE,
         marginLeft: -4, // 굵은 글자의 왼쪽 여백만큼 당겨 키커·이름과 왼쪽 끝을 맞춘다
         fontSize: size,
-        fontWeight: 900,
-        letterSpacing: -3,
+        fontWeight: line.weight ?? 900,
+        letterSpacing: size >= 80 ? -3 : -1,
         lineHeight: 1.08,
-        color: "#fff",
+        color: line.dim ? "rgba(255,255,255,.8)" : "#fff",
         whiteSpace: "pre",
       }}
     >
       {pieces(line.text).map((p, i) => (
-        <span key={i} style={p.highlight ? { color: accent } : undefined}>
+        <span
+          key={i}
+          style={
+            p.highlight
+              ? {
+                  color: accent,
+                  // 밑줄: 글자 아래쪽에 깔리는 강조색 띠(외곽선·박스가 아님)
+                  ...(underline
+                    ? {
+                        backgroundImage: `linear-gradient(${accent}, ${accent})`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundSize: `100% ${Math.round(size * 0.07)}px`,
+                        backgroundPosition: "0 100%",
+                        paddingBottom: Math.round(size * 0.04),
+                      }
+                    : {}),
+                }
+              : undefined
+          }
+        >
           {p.text}
         </span>
       ))}
@@ -60,7 +85,14 @@ const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: b
   );
 };
 
-export const Thumbnail: React.FC<ThumbnailProps> = ({ lines, accent, kicker, name = DEFAULT_NAME, photo = KMO_PHOTO }) => {
+export const Thumbnail: React.FC<ThumbnailProps> = ({
+  lines,
+  accent,
+  kicker,
+  name = DEFAULT_NAME,
+  photo = KMO_PHOTO,
+  underline = false,
+}) => {
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender("글꼴 불러오기"));
 
@@ -127,20 +159,22 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({ lines, accent, kicker, nam
           {kicker}
         </div>
         {lines.map((l, i) => (
-          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} />
+          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} underline={underline} />
         ))}
-        <div
-          style={{
-            fontSize: 26,
-            fontWeight: 500,
-            lineHeight: 1,
-            color: "rgba(255,255,255,.85)",
-            whiteSpace: "pre",
-            marginTop: GAP_NAME,
-          }}
-        >
-          {name}
-        </div>
+        {name ? (
+          <div
+            style={{
+              fontSize: 26,
+              fontWeight: 500,
+              lineHeight: 1,
+              color: "rgba(255,255,255,.85)",
+              whiteSpace: "pre",
+              marginTop: GAP_NAME,
+            }}
+          >
+            {name}
+          </div>
+        ) : null}
       </div>
     </AbsoluteFill>
   );
