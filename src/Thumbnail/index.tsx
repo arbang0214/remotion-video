@@ -63,12 +63,42 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
+// 크레파스로 두 번 그은 듯한 밑줄: 선을 노이즈로 흔들어 가장자리를 거칠게 하고, 고운 노이즈로 군데군데 비워 종이 결을 낸다.
+const CrayonStroke: React.FC<{ color: string; size: number }> = ({ color, size }) => (
+  <svg
+    viewBox="0 0 1000 60"
+    preserveAspectRatio="none"
+    style={{
+      position: "absolute",
+      left: "-1%",
+      width: "102%",
+      bottom: -Math.round(size * 0.26),
+      height: Math.round(size * 0.36),
+      overflow: "visible",
+    }}
+  >
+    <defs>
+      <filter id="crayon" x="-5%" y="-60%" width="110%" height="220%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="2" seed="4" result="wobble" />
+        <feDisplacementMap in="SourceGraphic" in2="wobble" scale="9" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.55 0.9" numOctaves="2" seed="11" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.0 0 0 0 -0.6" result="holes" />
+        <feComposite in="rough" in2="holes" operator="in" />
+      </filter>
+    </defs>
+    <g filter="url(#crayon)" fill="none" stroke={color} strokeLinecap="round">
+      <path d="M16,26 C170,8 360,34 590,17 S870,8 984,20" strokeWidth="21" />
+      <path d="M960,42 C760,32 540,50 320,40 S130,46 60,38" strokeWidth="13" opacity="0.9" />
+    </g>
+  </svg>
+);
+
 const Line: React.FC<{
   line: ThumbLine;
   accent: string;
   ready: boolean;
   first: boolean;
-  underline: boolean;
+  underline: boolean | "crayon";
   maxWidth: number;
   font: FontSpec;
 }> = ({ line, accent, ready, first, underline, maxWidth, font }) => {
@@ -106,8 +136,10 @@ const Line: React.FC<{
             p.highlight
               ? {
                   color: accent,
-                  // 밑줄: 글자 아래쪽에 깔리는 강조색 띠(외곽선·박스가 아님)
-                  ...(underline
+                  position: "relative",
+                  display: "inline-block",
+                  // 곧은 밑줄: 글자 아래쪽에 깔리는 강조색 띠(외곽선·박스가 아님)
+                  ...(underline === true
                     ? {
                         backgroundImage: `linear-gradient(${accent}, ${accent})`,
                         backgroundRepeat: "no-repeat",
@@ -121,6 +153,7 @@ const Line: React.FC<{
           }
         >
           {p.text}
+          {p.highlight && underline === "crayon" ? <CrayonStroke color={accent} size={size} /> : null}
         </span>
       ))}
     </div>

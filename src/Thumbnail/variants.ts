@@ -24,7 +24,7 @@ export type ThumbnailProps = {
   kicker: string;
   name?: string; // "" 이면 이름 줄을 뺀다
   photo?: ThumbPhoto;
-  underline?: boolean; // 강조 단어 아래 강조색 밑줄
+  underline?: boolean | "crayon"; // 강조 단어 밑줄 — true: 곧은 띠, crayon: 크레파스로 그은 듯한 선
   font?: ThumbFont;
   kickerStyle?: "plain" | "tape"; // tape: 부제를 마스킹 테이프 띠 위에
   maxWidth?: number; // 헤드라인 폭 한도(px), 기본 680. 얼굴에 닿지 않는 만큼만 넓힌다
@@ -254,5 +254,11 @@ export const L03F_VARIANTS: ThumbVariant[] = (["ssurround", "jua", "serif", "gae
   id: `L03-F-${font}`,
   props: { ...L03_B1, font, kickerStyle: "tape" as const },
 }));
+
+// 확정안(2026-12-11): B1 배치 + 써라운드 + 테이프 부제 + 크레파스 밑줄
+export const L03_FINAL: ThumbVariant = {
+  id: "L03-final",
+  props: { ...L03_B1, font: "ssurround", kickerStyle: "tape", underline: "crayon" },
+};
 
 export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS, l03f: L03F_VARIANTS } as const;
