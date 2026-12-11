@@ -306,4 +306,15 @@ export const L03_FINAL = longformThumb({
   photo: L03_PHOTO,
 });
 
+// 유튜브 "테스트 및 비교"용 두 번째 문구(사용자 확정 2026-12-11) — 사진·색은 같게, 문구만 다르게
+export const L03_FINAL_B = longformThumb({
+  id: "L03-final-B",
+  no: 3,
+  kicker: L03_KICKER,
+  lead: "수학 선행",
+  big: "초5에 시작하면",
+  highlight: "늦은 걸까요?",
+  photo: L03_PHOTO,
+});
+
 export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS, l03f: L03F_VARIANTS } as const;
