@@ -265,10 +265,9 @@ def outro_card():
         for x in (190, 1010):  # 추천 영상 자리(유튜브 최종 화면이 덮는다)
             d.rounded_rectangle([x, 400, x + 720, 805], radius=14, outline="#3A3A3A", width=3)
         d.ellipse([880, 860, 1040, 1020], outline="#3A3A3A", width=3)  # 구독 버튼 자리
-    else:  # 이을 영상이 아직 없을 때: 구독 안내만(문구 + 가운데 구독 버튼 자리)
+    else:  # 이을 영상이 아직 없을 때: 구독 안내만(문구, 그 아래는 구독 버튼 자리로 비워 둠)
         tpl_line(d, 250, o[0], F_TITLE, 110)
-        tpl_line(d, 385, o[1], F_TITLE, 110, ACCENT)
-        d.ellipse([880, 590, 1040, 750], outline="#3A3A3A", width=3)
+        tpl_line(d, 385, o[1], F_TITLE, 110, ACCENT)  # 아래(y 590~750)는 유튜브 최종 화면의 구독 버튼 자리 — 테두리는 그리지 않는다(버튼과 크기가 안 맞아 어색, 2026-12-11 사용자 지시)
     p = CFG["profile"]
     d.text((160, 915), p["name"], font=font(F_BLACK, 40), fill=WHITE, anchor="la")
     d.text((W - 160, 921), meta_line(p), font=font(F_BOLD, 30), fill=DIM, anchor="ra")
