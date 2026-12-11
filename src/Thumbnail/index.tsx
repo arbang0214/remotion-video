@@ -63,7 +63,7 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
-// 크레파스로 두 번 그은 듯한 밑줄: 선을 노이즈로 흔들어 가장자리를 거칠게 하고, 고운 노이즈로 군데군데 비워 종이 결을 낸다.
+// 크레파스로 굵게 한 번 그은 듯한 밑줄: 선을 노이즈로 흔들어 가장자리를 거칠게 하고, 고운 노이즈로 군데군데 비워 종이 결을 낸다.
 const CrayonStroke: React.FC<{ color: string; size: number }> = ({ color, size }) => (
   <svg
     viewBox="0 0 1000 60"
@@ -87,8 +87,7 @@ const CrayonStroke: React.FC<{ color: string; size: number }> = ({ color, size }
       </filter>
     </defs>
     <g filter="url(#crayon)" fill="none" stroke={color} strokeLinecap="round">
-      <path d="M16,26 C170,8 360,34 590,17 S870,8 984,20" strokeWidth="21" />
-      <path d="M960,42 C760,32 540,50 320,40 S130,46 60,38" strokeWidth="13" opacity="0.9" />
+      <path d="M18,32 C180,16 380,42 600,26 S870,16 982,30" strokeWidth="30" />
     </g>
   </svg>
 );
