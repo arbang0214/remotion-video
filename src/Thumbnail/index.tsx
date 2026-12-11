@@ -1,13 +1,44 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AbsoluteFill, Img, continueRender, delayRender, staticFile } from "remotion";
-import { loadFont } from "@remotion/google-fonts/NotoSansKR";
-import { KMO_PHOTO, ThumbLine, ThumbnailProps } from "./variants";
+import { loadFont as loadNoto } from "@remotion/google-fonts/NotoSansKR";
+import { loadFont as loadJua } from "@remotion/google-fonts/Jua";
+import { loadFont as loadSerif } from "@remotion/google-fonts/NotoSerifKR";
+import { loadFont as loadGaegu } from "@remotion/google-fonts/Gaegu";
+import { KMO_PHOTO, ThumbFont, ThumbLine, ThumbnailProps } from "./variants";
 
-// 헤드라인 900, 키커 700, 이름 500. 글꼴이 다 내려온 뒤에 폭을 재고 렌더한다.
-const { fontFamily, waitUntilDone } = loadFont("normal", {
-  weights: ["500", "700", "900"],
-  ignoreTooManyRequestsWarning: true,
-});
+// 글꼴마다 있는 굵기가 달라서(주아·쑤라운드는 한 가지) 큰 줄/작은 줄/이름에 쓸 굵기를 따로 적는다.
+// 없는 굵기를 주면 브라우저가 억지로 굵게 만들어 글자가 뭉개진다.
+type FontSpec = { family: string; heavy: number; mid: number; light: number; load: () => Promise<unknown> };
+const quiet = { ignoreTooManyRequestsWarning: true };
+const FONTS: Record<ThumbFont, () => FontSpec> = {
+  noto: () => {
+    const f = loadNoto("normal", { weights: ["500", "700", "900"], ...quiet });
+    return { family: f.fontFamily, heavy: 900, mid: 700, light: 500, load: f.waitUntilDone };
+  },
+  serif: () => {
+    const f = loadSerif("normal", { weights: ["500", "700", "900"], ...quiet });
+    return { family: f.fontFamily, heavy: 900, mid: 700, light: 500, load: f.waitUntilDone };
+  },
+  jua: () => {
+    const f = loadJua("normal", { weights: ["400"], ...quiet });
+    return { family: f.fontFamily, heavy: 400, mid: 400, light: 400, load: f.waitUntilDone };
+  },
+  gaegu: () => {
+    const f = loadGaegu("normal", { weights: ["400", "700"], ...quiet });
+    return { family: f.fontFamily, heavy: 700, mid: 700, light: 400, load: f.waitUntilDone };
+  },
+  // 쇼츠 제목에 쓰는 글꼴(public/thumb/fonts — 저장소에는 없고 shorts-remaster/fonts 에서 복사)
+  ssurround: () => ({
+    family: "Cafe24Ssurround",
+    heavy: 400,
+    mid: 400,
+    light: 400,
+    load: async () => {
+      const face = new FontFace("Cafe24Ssurround", `url(${staticFile("thumb/fonts/Cafe24Ssurround.ttf")})`);
+      document.fonts.add(await face.load());
+    },
+  }),
+};
 
 const MAX_TEXT_W = 680; // 헤드라인은 왼쪽 약 55% 안 — 얼굴을 가리지 않게
 const DEFAULT_NAME = "카이스트 수학 박사 이강준T";
@@ -16,6 +47,15 @@ const GAP_KICKER = 30;
 const GAP_LINE = 6;
 const GAP_NAME = 30;
 
+// 마스킹 테이프의 톱니 끝: 왼쪽은 아래→위, 오른쪽은 위→아래로 지그재그
+const TEETH = 5;
+const zig = (xIn: string, xOut: string, down: boolean) =>
+  Array.from({ length: TEETH * 2 + 1 }, (_, i) => {
+    const y = ((down ? i : TEETH * 2 - i) / (TEETH * 2)) * 100;
+    return `${i % 2 ? xIn : xOut} ${y.toFixed(1)}%`;
+  });
+const TAPE_CLIP = `polygon(${[...zig("7px", "0px", false), ...zig("calc(100% - 7px)", "100%", true)].join(", ")})`;
+
 // "앞 [[강조]] 뒤" → 조각 배열
 const pieces = (text: string) =>
   text
@@ -23,14 +63,15 @@ const pieces = (text: string) =>
     .filter(Boolean)
     .map((p) => (p.startsWith("[[") ? { text: p.slice(2, -2), highlight: true } : { text: p, highlight: false }));
 
-const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: boolean; underline: boolean; maxWidth: number }> = ({
-  line,
-  accent,
-  ready,
-  first,
-  underline,
-  maxWidth,
-}) => {
+const Line: React.FC<{
+  line: ThumbLine;
+  accent: string;
+  ready: boolean;
+  first: boolean;
+  underline: boolean;
+  maxWidth: number;
+  font: FontSpec;
+}> = ({ line, accent, ready, first, underline, maxWidth, font }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(line.size);
   const [handle] = useState(() => delayRender(`헤드라인 폭 맞추기: ${line.text}`));
@@ -51,7 +92,7 @@ const Line: React.FC<{ line: ThumbLine; accent: string; ready: boolean; first: b
         marginTop: first ? 0 : GAP_LINE,
         marginLeft: -4, // 굵은 글자의 왼쪽 여백만큼 당겨 키커·이름과 왼쪽 끝을 맞춘다
         fontSize: size,
-        fontWeight: line.weight ?? 900,
+        fontWeight: line.weight === 700 || line.weight === 500 ? font.mid : font.heavy,
         letterSpacing: size >= 80 ? -3 : -1,
         lineHeight: 1.08,
         color: line.dim ? "rgba(255,255,255,.8)" : "#fff",
@@ -94,21 +135,26 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
   photo = KMO_PHOTO,
   underline = false,
   maxWidth = MAX_TEXT_W,
+  font: fontId = "noto",
+  kickerStyle = "plain",
 }) => {
+  const [font] = useState(() => FONTS[fontId]());
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender("글꼴 불러오기"));
 
   useEffect(() => {
-    waitUntilDone().then(() => {
+    font.load().then(() => {
       setReady(true);
       continueRender(handle);
     });
-  }, [handle]);
+  }, [font, handle]);
+
+  const tape = kickerStyle === "tape";
 
   return (
     <AbsoluteFill
       style={{
-        fontFamily,
+        fontFamily: font.family,
         background: "radial-gradient(circle at 78% 45%, #2b2f36 0%, #121417 55%, #0a0b0d 100%)",
         overflow: "hidden",
       }}
@@ -147,27 +193,58 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
           justifyContent: "center",
         }}
       >
-        <div
-          style={{
-            fontSize: 26,
-            fontWeight: 700,
-            letterSpacing: 1,
-            lineHeight: 1,
-            color: accent,
-            whiteSpace: "pre",
-            marginBottom: GAP_KICKER,
-          }}
-        >
-          {kicker}
-        </div>
+        {tape ? (
+          // 마스킹 테이프: 살짝 기울인 강조색 띠(끝은 톱니), 글자는 어두운색
+          <div
+            style={{
+              alignSelf: "flex-start",
+              marginLeft: -10,
+              marginBottom: GAP_KICKER - 4,
+              transform: "rotate(-2.2deg)",
+              filter: "drop-shadow(0 3px 5px rgba(0,0,0,.35))",
+            }}
+          >
+            <div
+              style={{
+                padding: "9px 26px 10px",
+                fontSize: 29,
+                fontWeight: font.mid,
+                letterSpacing: 0.5,
+                lineHeight: 1,
+                color: "#15171a",
+                whiteSpace: "pre",
+                // 반투명 테이프 느낌: 강조색 위에 옅은 세로결
+                background: `repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 2px, rgba(255,255,255,0) 2px 9px), ${accent}`,
+                opacity: 0.94,
+                clipPath: TAPE_CLIP,
+              }}
+            >
+              {kicker}
+            </div>
+          </div>
+        ) : (
+          <div
+            style={{
+              fontSize: 26,
+              fontWeight: font.mid,
+              letterSpacing: 1,
+              lineHeight: 1,
+              color: accent,
+              whiteSpace: "pre",
+              marginBottom: GAP_KICKER,
+            }}
+          >
+            {kicker}
+          </div>
+        )}
         {lines.map((l, i) => (
-          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} underline={underline} maxWidth={maxWidth} />
+          <Line key={i} line={l} accent={accent} ready={ready} first={i === 0} underline={underline} maxWidth={maxWidth} font={font} />
         ))}
         {name ? (
           <div
             style={{
               fontSize: 26,
-              fontWeight: 500,
+              fontWeight: font.light,
               lineHeight: 1,
               color: "rgba(255,255,255,.85)",
               whiteSpace: "pre",

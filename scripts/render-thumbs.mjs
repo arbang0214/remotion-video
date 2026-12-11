@@ -8,6 +8,7 @@ import { mkdirSync, statSync } from "node:fs";
 const SETS = {
   kmo: ["A-lime", "B-coral", "C-orange", "D-mint", "E-sky"],
   l03: ["L03-A-lime", "L03-B-coral", "L03-C-orange", "L03-D-mint", "L03-E-sky"],
+  l03f: ["L03-F-ssurround", "L03-F-jua", "L03-F-serif", "L03-F-gaegu"],
   l03b: ["L03-B1", "L03-B2", "L03-B3", "L03-B4"],
 };
 const set = process.argv[2] ?? "kmo";

@@ -8,6 +8,9 @@ export type ThumbLine = {
   dim?: boolean; // 흰색 80% — 큰 줄을 돋보이게 하는 앞줄용
 };
 
+// noto: 고딕(기본) · ssurround: 쇼츠 제목 글꼴(둥근) · jua: 둥근 붓 · serif: 명조 · gaegu: 손글씨
+export type ThumbFont = "noto" | "ssurround" | "jua" | "serif" | "gaegu";
+
 export type ThumbPhoto = {
   src: string; // public/ 기준 경로(배경 없는 PNG)
   width: number; // 화면에 놓는 폭(px)
@@ -22,6 +25,8 @@ export type ThumbnailProps = {
   name?: string; // "" 이면 이름 줄을 뺀다
   photo?: ThumbPhoto;
   underline?: boolean; // 강조 단어 아래 강조색 밑줄
+  font?: ThumbFont;
+  kickerStyle?: "plain" | "tape"; // tape: 부제를 마스킹 테이프 띠 위에
   maxWidth?: number; // 헤드라인 폭 한도(px), 기본 680. 얼굴에 닿지 않는 만큼만 넓힌다
 };
 
@@ -243,4 +248,11 @@ export const L03B_VARIANTS: ThumbVariant[] = [
   },
 ];
 
-export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS } as const;
+// B1 확정(2026-12-11) 뒤 글꼴 후보 — 부제는 마스킹 테이프
+const L03_B1 = L03B_VARIANTS[0].props;
+export const L03F_VARIANTS: ThumbVariant[] = (["ssurround", "jua", "serif", "gaegu"] as const).map((font) => ({
+  id: `L03-F-${font}`,
+  props: { ...L03_B1, font, kickerStyle: "tape" as const },
+}));
+
+export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS, l03f: L03F_VARIANTS } as const;
