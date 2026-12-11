@@ -169,6 +169,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
   maxWidth = MAX_TEXT_W,
   font: fontId = "noto",
   kickerStyle = "plain",
+  profile,
 }) => {
   const [font] = useState(() => FONTS[fontId]());
   const [ready, setReady] = useState(false);
@@ -213,6 +214,36 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
           filter: "drop-shadow(0 0 1.5px rgba(255,255,255,.35)) drop-shadow(0 20px 40px rgba(0,0,0,.6))",
         }}
       />
+      {profile ? (
+        // 이름표: 인물 옷 위 오른쪽 아래. 강조색 딱지 + 흰 이름(그림자만, 외곽선·박스 없음)
+        <div
+          style={{
+            position: "absolute",
+            right: 44,
+            bottom: 40,
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            filter: "drop-shadow(0 2px 6px rgba(0,0,0,.55))",
+          }}
+        >
+          <div
+            style={{
+              padding: "9px 18px 10px",
+              borderRadius: 10,
+              background: accent,
+              color: "#15171a",
+              fontSize: 30,
+              fontWeight: font.mid,
+              lineHeight: 1,
+              whiteSpace: "pre",
+            }}
+          >
+            {profile.badge}
+          </div>
+          <div style={{ color: "#fff", fontSize: 42, fontWeight: font.heavy, lineHeight: 1, whiteSpace: "pre" }}>{profile.name}</div>
+        </div>
+      ) : null}
       {/* 글자 묶음(키커 → 헤드라인 → 이름)을 세로 가운데에: 위·아래 여백이 같다 */}
       <div
         style={{
