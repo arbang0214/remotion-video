@@ -255,10 +255,55 @@ export const L03F_VARIANTS: ThumbVariant[] = (["ssurround", "jua", "serif", "gae
   props: { ...L03_B1, font, kickerStyle: "tape" as const },
 }));
 
-// 확정안(2026-12-11): B1 배치 + 써라운드 + 테이프 부제 + 크레파스 밑줄
-export const L03_FINAL: ThumbVariant = {
+// ── 롱폼 썸네일 고정 디자인(사용자 확정 2026-12-11) ──
+// 앞줄 작게 → 큰 두 줄(마지막 줄은 강조색 + 크레파스 밑줄), 써라운드 글꼴, 부제는 마스킹 테이프, 이름 줄 없음.
+// 강조색은 쇼츠와 같은 6색을 같은 순서로 돌려 쓴다(shorts-remaster/scripts/build.py 의 ROTATION 과 같은 값·순서).
+export const LONGFORM_ROTATION = [
+  { name: "머스타드", color: "#E0A526" },
+  { name: "아이스블루", color: "#8FD3F4" },
+  { name: "테라코타", color: "#D9825B" },
+  { name: "민트", color: "#9BD8B0" },
+  { name: "코랄", color: "#F28B82" },
+  { name: "라임", color: "#C5E063" },
+] as const;
+
+// 롱폼 번호(kj_L03 → 3) → 강조색. 이 디자인을 처음 쓴 L03 이 코랄이라 거기서부터 순서대로: L04 라임, L05 머스타드, …
+export const longformAccent = (no: number) => LONGFORM_ROTATION[(((no + 1) % 6) + 6) % 6].color;
+
+export const longformThumb = (o: {
+  id: string;
+  no: number; // 롱폼 번호
+  kicker: string; // 테이프 위 부제
+  lead: string; // 작은 앞줄
+  big: string; // 큰 흰 줄
+  highlight: string; // 큰 강조색 줄(밑줄)
+  photo: ThumbPhoto; // 정면, 눈 또렷한 컷
+}): ThumbVariant => ({
+  id: o.id,
+  props: {
+    accent: longformAccent(o.no),
+    kicker: o.kicker,
+    photo: o.photo,
+    name: "",
+    font: "ssurround",
+    kickerStyle: "tape",
+    underline: "crayon",
+    lines: [
+      { text: o.lead, size: 54, weight: 700, dim: true },
+      { text: o.big, size: 116 },
+      { text: `[[${o.highlight}]]`, size: 136 },
+    ],
+  },
+});
+
+export const L03_FINAL = longformThumb({
   id: "L03-final",
-  props: { ...L03_B1, font: "ssurround", kickerStyle: "tape", underline: "crayon" },
-};
+  no: 3,
+  kicker: L03_KICKER,
+  lead: "수학 선행 빨랐던 아이가",
+  big: "고등에서",
+  highlight: "무너지는 이유",
+  photo: L03_PHOTO,
+});
 
 export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS, l03f: L03F_VARIANTS } as const;
