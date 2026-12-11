@@ -17,7 +17,7 @@ import { HighlightThumbnail } from "./LectureHighlight/Thumbnail";
 import { ParentQnA, parentQnADuration } from "./ParentQnA";
 import { EPISODES } from "./ParentQnA/qna";
 import { Thumbnail } from "./Thumbnail";
-import { KMO_VARIANTS, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS } from "./Thumbnail/variants";
+import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS } from "./Thumbnail/variants";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 
@@ -435,7 +435,7 @@ export const RemotionRoot: React.FC = () => {
         }}
       />
       {/* 유튜브 롱폼 썸네일(1280×720) — npm run render-thumbs */}
-      {[...KMO_VARIANTS, ...L03_VARIANTS, ...L03B_VARIANTS, ...L03F_VARIANTS, L03_FINAL, L03_FINAL_B].map((v) => (
+      {[...KMO_VARIANTS, ...L03_VARIANTS, ...L03B_VARIANTS, ...L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L02_FINAL, L02_FINAL_B].map((v) => (
         <Still key={v.id} id={v.id} component={Thumbnail} width={1280} height={720} defaultProps={v.props} />
       ))}
     </>

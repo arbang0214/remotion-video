@@ -323,3 +323,26 @@ export const L03_FINAL_B = longformThumb({
 });
 
 export const THUMB_SETS = { kmo: KMO_VARIANTS, l03: L03_VARIANTS, l03b: L03B_VARIANTS, l03f: L03F_VARIANTS } as const;
+
+// kj_L02(KMO·KJMO 핵심 질문 9가지) — 고정 디자인으로 썸네일 교체용 2종(2026-12-11). 강조색은 돌려쓰기 순서대로 민트
+export const L02_PHOTO: ThumbPhoto = { src: "thumb/teacher_kmo_cutout.png", width: 700, left: 620, top: 160 };
+
+export const L02_FINAL = longformThumb({
+  id: "L02-final",
+  no: 2,
+  kicker: "KMO·KJMO 핵심 질문 9가지",
+  lead: "입시에 못 쓰는데도",
+  big: "수학 경시를",
+  highlight: "준비하는 이유",
+  photo: L02_PHOTO,
+});
+
+export const L02_FINAL_B = longformThumb({
+  id: "L02-final-B",
+  no: 2,
+  kicker: "KMO·KJMO 핵심 질문 9가지",
+  lead: "수학 경시대회",
+  big: "선행 안 끝나도",
+  highlight: "시작해도 될까?",
+  photo: L02_PHOTO,
+});
