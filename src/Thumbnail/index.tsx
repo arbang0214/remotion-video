@@ -216,36 +216,44 @@ export const Thumbnail: React.FC<ThumbnailProps> = ({
         }}
       />
       {profile ? (
-        // 프로필 포스트잇: 노란 메모지를 살짝 기울여 붙이고 손글씨로 적는다. 위쪽은 접착면이라 조금 어둡게, 아래는 들뜬 그림자
-        <div
-          style={{
-            position: "absolute",
-            right: 30,
-            bottom: 24,
-            transform: "rotate(3deg)",
-            filter: "drop-shadow(0 10px 12px rgba(0,0,0,.45))",
-          }}
-        >
+        // 프로필: 인물 오른쪽 어깨 옆에 작은 노란 포스트잇(손글씨) + 인물을 가리키는 휜 화살표
+        <>
+          <svg width="92" height="64" viewBox="0 0 92 64" style={{ position: "absolute", right: 96, top: 372, overflow: "visible" }}>
+            <g fill="none" stroke="rgba(255,255,255,.88)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M86,54 C78,22 46,8 10,18" />
+              <path d="M24,6 L9,18 L26,29" />
+            </g>
+          </svg>
           <div
             style={{
-              padding: "20px 20px 13px",
-              background: "linear-gradient(180deg, #ecd66a 0%, #f8e786 14%, #fbec93 100%)",
-              borderRadius: "2px 2px 14px 3px / 2px 2px 5px 3px",
-              fontFamily: hand.family,
-              color: "#23262b",
-              textAlign: "center",
-              letterSpacing: -2,
-              whiteSpace: "pre",
+              position: "absolute",
+              right: 18,
+              top: 436,
+              transform: "rotate(3deg)",
+              filter: "drop-shadow(0 8px 10px rgba(0,0,0,.45))",
             }}
           >
-            {profile.lines.map((l, i) => (
-              <div key={i} style={{ fontSize: 25, fontWeight: 700, lineHeight: 1.2 }}>
-                {l}
-              </div>
-            ))}
-            <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1.08, marginTop: 1, letterSpacing: 0 }}>{profile.name}</div>
+            <div
+              style={{
+                padding: "15px 16px 9px",
+                background: "linear-gradient(180deg, #ecd66a 0%, #f8e786 16%, #fbec93 100%)",
+                borderRadius: "2px 2px 12px 3px / 2px 2px 4px 3px",
+                fontFamily: hand.family,
+                color: "#23262b",
+                textAlign: "left",
+                letterSpacing: -1,
+                whiteSpace: "pre",
+              }}
+            >
+              <div style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.05 }}>{profile.name}</div>
+              {profile.lines.map((l, i) => (
+                <div key={i} style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.2, letterSpacing: -2 }}>
+                  {l}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </>
       ) : null}
       {/* 글자 묶음(키커 → 헤드라인 → 이름)을 세로 가운데에: 위·아래 여백이 같다 */}
       <div

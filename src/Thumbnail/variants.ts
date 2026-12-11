@@ -27,7 +27,7 @@ export type ThumbnailProps = {
   underline?: boolean | "crayon"; // 강조 단어 밑줄 — true: 곧은 띠, crayon: 크레파스로 그은 듯한 선
   font?: ThumbFont;
   kickerStyle?: "plain" | "tape"; // tape: 부제를 마스킹 테이프 띠 위에
-  profile?: { lines: string[]; name: string }; // 오른쪽 아래 포스트잇: 작은 줄들 + 큰 이름(손글씨)
+  profile?: { name: string; lines: string[] }; // 인물 오른쪽 어깨 옆 작은 포스트잇: 굵은 이름 + 작은 줄(손글씨), 위에 인물을 가리키는 화살표
   maxWidth?: number; // 헤드라인 폭 한도(px), 기본 680. 얼굴에 닿지 않는 만큼만 넓힌다
 };
 
@@ -41,10 +41,10 @@ export const ACCENTS = {
 } as const;
 
 // 인물 컷(임시본): 촬영본 한 장면에서 배경을 딴 것, 여백 없이 잘라 둠. 최종본이 오면 photo.src 만 바꾼다.
-// 얼굴이 화면 높이의 약 1/3, 머리끝 y≈160, 얼굴 중심 x≈1030.
+// 얼굴이 화면 높이의 약 1/3. 롱폼 고정 디자인은 얼굴 중심 x≈965(오른쪽 200px 은 포스트잇 자리).
 export const KMO_PHOTO: ThumbPhoto = { src: "thumb/teacher_kmo_cutout.png", width: 700, left: 687, top: 160 };
 // 1120 촬영본 정면 컷(손짓 없음, 눈 또렷한 프레임)
-export const L03_PHOTO: ThumbPhoto = { src: "thumb/teacher_1120_cutout.png", width: 780, left: 623, top: 130 };
+export const L03_PHOTO: ThumbPhoto = { src: "thumb/teacher_1120_cutout.png", width: 780, left: 558, top: 130 };
 
 export type ThumbVariant = { id: string; props: ThumbnailProps };
 
@@ -271,8 +271,8 @@ export const LONGFORM_ROTATION = [
 // 롱폼 번호(kj_L03 → 3) → 강조색. 이 디자인을 처음 쓴 L03 이 코랄이라 거기서부터 순서대로: L04 라임, L05 머스타드, …
 export const longformAccent = (no: number) => LONGFORM_ROTATION[(((no + 1) % 6) + 6) % 6].color;
 
-// 프로필 포스트잇(사용자 지정 문구 2026-12-11 — "카이스트 수학 박사"가 아니다)
-export const LONGFORM_PROFILE = { lines: ["카이스트 학사/석사/박사", "대치동캐슬수학센터"], name: "이강준" };
+// 프로필 포스트잇(사용자 확정 2026-12-11): 이름 + 한 줄만. "카이스트 수학 박사"·긴 경력 줄은 쓰지 않는다
+export const LONGFORM_PROFILE = { name: "이강준T", lines: ["카이스트 박사"] };
 
 export const longformThumb = (o: {
   id: string;
