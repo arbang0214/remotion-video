@@ -330,9 +330,9 @@ export const L02_PHOTO: ThumbPhoto = { src: "thumb/teacher_kmo_cutout.png", widt
 export const L02_FINAL = longformThumb({
   id: "L02-final",
   no: 2,
-  kicker: "KMO·KJMO 핵심 질문 9가지",
+  kicker: "수학경시 핵심 질문 9가지",
   lead: "입시에 못 쓰는데도",
-  big: "수학 경시를",
+  big: "KMO·KJMO를",
   highlight: "준비하는 이유",
   photo: L02_PHOTO,
 });
@@ -340,8 +340,8 @@ export const L02_FINAL = longformThumb({
 export const L02_FINAL_B = longformThumb({
   id: "L02-final-B",
   no: 2,
-  kicker: "KMO·KJMO 핵심 질문 9가지",
-  lead: "수학 경시대회",
+  kicker: "수학경시 핵심 질문 9가지",
+  lead: "KMO·KJMO",
   big: "선행 안 끝나도",
   highlight: "시작해도 될까?",
   photo: L02_PHOTO,
