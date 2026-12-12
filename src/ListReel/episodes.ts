@@ -47,8 +47,8 @@ export const REEL_CALC: ListReelProps = {
     { icon: "send", text: "같은 고민 하는 학부모님께 보내 주세요" },
     // 다음 편 주제는 미정 → 특정 편을 예고하지 않고 "체크리스트 시리즈"로 팔로우를 권한다
     { icon: "follow", text: "수학 공부 체크리스트, 다음 편도 이어져요", sub: "놓치지 않으려면 팔로우하세요" },
-    // 초등 학부모 오픈카톡방 (litt.ly/klee_castle 에 걸린 주소, 2026-09 확인분)
-    { icon: "chat", text: "초등 학부모 카톡방에서도 만나요", sub: "프로필 링크 · open.kakao.com/o/giv5x7Ai" },
+    // 초등 학부모 오픈카톡방 — 화면에는 주소를 적지 않고 프로필 링크로 안내한다
+    { icon: "chat", text: "초등 학부모 카톡방에서도 만나요", sub: "프로필 링크에서 들어오세요" },
   ],
   handle: "@klee_castle",
   listSec: 14,
