@@ -56,20 +56,20 @@ export const reelId = (e: ReelEntry) => `Reel-${e.no}-${e.slug}`;
 export const REEL_CALC: ListReelProps = reelProps({
   no: "00",
   slug: "calc",
-  // 원본: 2026-10-17 16-29-13.mp4 의 0:39:28~0:39:52 를 잘라 둔 것 (public/reel/calc-v2.mp4)
-  videoSrc: "reel/calc-v2.mp4",
-  videoStartSec: 3, // = 원본 0:39:31. 첫 1초부터 "= 28 × 42" 필기가 시작된다
+  // 원본: 2026-10-17 16-29-13.mp4 의 1:50:56 부터 19.6초를 잘라 둔 것 (public/reel/calc-v3.mp4)
+  // 0프레임에 선생님이 정면을 보고 말한다(커버용). 이전 구간(0:39:31~, calc-v2.mp4)은 0프레임에 고개를 숙이고 있었다
+  videoSrc: "reel/calc-v3.mp4",
+  videoStartSec: 0,
   // 웹캠 칸(원본 x 1454~1920, y 0~262) 안에서 얼굴 쪽 세로 영역. 확대 배율 540÷262 = 2.06
-  faceCrop: { x: 1575, y: 0, w: 204, h: 262 },
-  // 필기가 써지는 오른쪽 풀이 칸. 마지막 줄이 원본 맨 아래라 영역을 아래로 내리고 넘친 부분은 종이 색으로 채운다
-  worksheetCrop: { x: 1130, y: 650, w: 540, h: 540 },
+  faceCrop: { x: 1632, y: 0, w: 204, h: 262 },
+  // 그림(겹친 정사각형)과 그 아래 풀이 줄 "① 두 정사각형 둘레 : 15×4×2"
+  worksheetCrop: { x: 580, y: 330, w: 800, h: 800 },
   // 선생님 말 받아쓰기(소리는 끄고 자막으로). 시각은 영상 0초 기준
   captions: [
-    { from: 0.9, to: 4.1, text: "[[28 × 42]]이고요" },
-    { from: 4.1, to: 10.4, text: "이거를 하면 [[1176㎠]]" },
-    { from: 10.6, to: 13.2, text: "이렇게 답이 됩니다" },
-    { from: 13.4, to: 15.5, text: "자, 좀 이해가 됐을까요?" },
-    { from: 15.5, to: 19, text: "두 개 비교하는 거,\n이해됐을까요?" },
+    { from: 0, to: 5.6, text: "두 정사각형 [[둘레]]가" },
+    { from: 10.7, to: 14.7, text: "이게 [[15 × 4]]" },
+    { from: 14.8, to: 17.6, text: "근데 그게\n[[두 개]] 있는 거잖아" },
+    { from: 18.0, to: 19, text: "그러니까" },
   ],
   videoBadge: "실제 수업 영상",
   kicker: "초등 계산 실수",

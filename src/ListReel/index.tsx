@@ -281,7 +281,7 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
         </div>
         {current ? (
           <div style={{ position: "absolute", right: 0, width: layout === "single" ? WIDTH : VIDEO.faceW, bottom: 20, display: "flex", justifyContent: "center" }}>
-            <div style={{ maxWidth: (layout === "single" ? 760 : VIDEO.faceW) - 32, boxSizing: "border-box", padding: "10px 22px", borderRadius: 18, background: "rgba(0,0,0,.72)", fontFamily: PRETENDARD, fontWeight: 700, fontSize: 32, lineHeight: 1.3, color: "#fff", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all" }}>
+            <div style={{ maxWidth: (layout === "single" ? 760 : VIDEO.faceW) - 32, boxSizing: "border-box", padding: "10px 22px", borderRadius: 18, background: "rgba(0,0,0,.72)", fontFamily: PRETENDARD, fontWeight: 700, fontSize: layout === "single" ? 36 : 32, lineHeight: 1.3, color: "#fff", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all" }}>
               {current.text.split(/(\[\[.*?\]\])/).map((part, i) =>
                 part.startsWith("[[") ? (
                   <span key={i} style={{ color: accent }}>
