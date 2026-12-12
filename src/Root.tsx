@@ -18,7 +18,7 @@ import { ParentQnA, parentQnADuration } from "./ParentQnA";
 import { EPISODES } from "./ParentQnA/qna";
 import { EventReel, EVENT_REEL_DURATION } from "./EventReel";
 import { Thumbnail } from "./Thumbnail";
-import { ListReel, LIST_REEL_FPS } from "./ListReel";
+import { ListReel, LIST_REEL_FPS, FACE_ZOOM_WARN, faceZoom, listReelDuration } from "./ListReel";
 import { REEL_CALC } from "./ListReel/episodes";
 import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS } from "./Thumbnail/variants";
 import { HelloWorld } from "./HelloWorld";
@@ -32,12 +32,18 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="ListReel"
         component={ListReel}
-        durationInFrames={Math.round(REEL_CALC.durationSec * LIST_REEL_FPS)}
+        durationInFrames={listReelDuration(REEL_CALC)}
         fps={LIST_REEL_FPS}
         width={1080}
         height={1920}
         defaultProps={REEL_CALC}
-        calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * LIST_REEL_FPS) })}
+        calculateMetadata={({ props }) => {
+          const zoom = faceZoom(props.faceCrop);
+          if (zoom > FACE_ZOOM_WARN) {
+            console.warn(`[ListReel] 경고: 얼굴 확대 배율 ${zoom.toFixed(2)}배 (> ${FACE_ZOOM_WARN}). 흐릴 수 있으니 out/face-check.png 로 확인하세요.`);
+          }
+          return { durationInFrames: listReelDuration(props) };
+        }}
       />
       <Composition id="EventReelP9" component={EventReel} durationInFrames={EVENT_REEL_DURATION} fps={30} width={1080} height={1920} />
       <Composition

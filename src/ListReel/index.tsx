@@ -1,47 +1,76 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { AbsoluteFill, Loop, OffthreadVideo, cancelRender, continueRender, delayRender, staticFile, useVideoConfig } from "remotion";
+import { AbsoluteFill, Loop, OffthreadVideo, cancelRender, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { loadFont as loadJua } from "@remotion/google-fonts/Jua";
 
-// 목록 카드형 릴스 — 위: 수업 영상(반복) / 가운데: 알약 제목 / 아래: 번호 목록 카드
-// 1080×1920. 0프레임부터 제목·목록이 모두 보인다(움직이는 것은 위쪽 영상뿐).
-// 다음 편은 props(title·items·videoSrc·accent)만 바꿔 다시 렌더한다 — 데이터는 ./episodes.ts
+// 목록 카드형 릴스 v2 — 다크 차콜(유튜브 썸네일·아웃트로와 같은 톤)
+// 위: 키커 + 2줄 헤드라인 / 가운데: 영상 칸(왼쪽 필기 · 오른쪽 얼굴) / 아래: 체크박스 목록 → 마지막 ctaSec 초는 행동 유도(CTA)
+// 1080×1920. 0프레임부터 헤드라인·목록이 모두 보인다. 다음 편은 props 만 바꿔 다시 렌더한다 — 데이터는 ./episodes.ts
+
+export type Crop = { x: number; y: number; w: number; h: number };
+export type CtaIcon = "bookmark" | "send" | "follow";
+export type CtaItem = { icon: CtaIcon; text: string; sub?: string };
 
 export type ListReelProps = {
   /** public/ 기준 경로(예: "reel/calc.mp4") 또는 http(s) 주소 */
   videoSrc: string;
   /** 영상에서 쓰기 시작할 시각(초) */
   videoStartSec: number;
-  /** 반복할 구간 길이(초) */
+  /** 반복할 구간 길이(초). 전체 길이 이상이면 반복 없이 이어진다 */
   videoLoopSec: number;
-  /** 줌 화면 등에서 쓸 부분만 고를 때 — 원본 픽셀 기준 */
-  videoCrop?: { x: number; y: number; w: number; h: number } | null;
-  title: string;
+  /** 얼굴(웹캠) 영역 — 원본 픽셀. 세로형 420×540 칸에 들어간다 */
+  faceCrop: Crop;
+  /** 필기 영역 — 원본 픽셀. 536×540 칸에 들어간다 */
+  worksheetCrop: Crop;
+  /** 필기 영역이 원본 밖으로 넘칠 때 채울 종이 색(이름표 칩 밑에 필기가 깔리지 않게 아래로 내릴 때 쓴다) */
+  worksheetBg?: string | null;
+  /** 얼굴 칸에 다른 영상을 쓸 때(스튜디오 정면 촬영본 등). 없으면 videoSrc 를 같이 쓴다 */
+  faceSrc?: string | null;
+  faceStartSec?: number | null;
+  kicker: string;
+  /** 2줄. 첫 줄 흰색, 둘째 줄 강조색 */
+  headlineLines: string[];
   items: string[];
+  /** 형광펜 + 태그를 붙일 줄(0부터). 없으면 -1 */
+  highlightIndex: number;
+  highlightTag: string;
   accent: string;
-  durationSec: number;
+  ctaLead: string;
+  ctaItems: CtaItem[];
+  handle: string;
+  listSec: number;
+  ctaSec: number;
   showGuide: boolean;
 };
 
 export const LIST_REEL_FPS = 30;
+export const listReelDuration = (p: Pick<ListReelProps, "listSec" | "ctaSec">) => Math.round((p.listSec + p.ctaSec) * LIST_REEL_FPS);
 
 const { fontFamily: JUA } = loadJua("normal", { weights: ["400"], ignoreTooManyRequestsWarning: true });
 const PRETENDARD = "Pretendard";
 const NAME = "KAIST 학·석·박사 이강준T";
+const BG = "radial-gradient(circle at 50% 30%, #2b2f36 0%, #121417 55%, #0a0b0d 100%)";
+const BG_FLAT = "#121417";
 
 // 레이아웃 값 (1080×1920 기준)
-const VIDEO_H = 720;
-const PILL_MAX_W = 980;
-const PILL_FONT = 50;
-const PILL_FONT_MIN = 30;
-const CARD = { left: 60, top: 820, width: 960, radius: 28, padV: 48, padH: 44 };
-const LIST_FONT = 38;
+const LEFT = 60;
+const WIDTH = 960;
+const HEAD_FONT = 76;
+const HEAD_FONT_MIN = 48;
+const VIDEO = { top: 400, h: 540, radius: 28, faceW: 420, gap: 4 };
+const WORK_W = WIDTH - VIDEO.faceW - VIDEO.gap;
+const HINT_TOP = 990;
+const LIST_TOP = 1050;
+const LIST_FONT = 36;
 const LIST_FONT_MIN = 34;
-const ROW_GAP = 22;
-const NUM_W = 64;
+const ROW_GAP = 18;
+const BOX = 46;
+const BOX_GAP = 18;
 const SAFE_BOTTOM = 1560; // 이 아래는 인스타 캡션·버튼이 덮는다
 const SAFE_RIGHT = 140; // 오른쪽 좋아요·공유 버튼 자리
-// 목록 글자가 오른쪽 버튼 자리(1080-140=940)를 넘지 않게 하는 줄 너비
-const TEXT_MAX_W = 1080 - SAFE_RIGHT - (CARD.left + CARD.padH + NUM_W);
+const TEXT_MAX_W = 1080 - SAFE_RIGHT - (LEFT + BOX + BOX_GAP);
+/** 얼굴 확대 배율이 이 값을 넘으면 흐릴 수 있다 → out/face-check.png 로 확인 */
+export const FACE_ZOOM_WARN = 2.0;
+export const faceZoom = (faceCrop: Crop) => VIDEO.h / faceCrop.h;
 
 let pretendardPromise: Promise<unknown> | null = null;
 const loadPretendard = () => {
@@ -49,6 +78,7 @@ const loadPretendard = () => {
     const faces: [string, string][] = [
       ["500", "Pretendard-Medium.woff2"],
       ["600", "Pretendard-SemiBold.woff2"],
+      ["700", "Pretendard-Bold.woff2"],
       ["800", "Pretendard-ExtraBold.woff2"],
     ];
     pretendardPromise = Promise.all(
@@ -63,54 +93,76 @@ const loadPretendard = () => {
 };
 
 const resolveSrc = (src: string) => (/^(https?:|file:|blob:|data:)/.test(src) ? src : staticFile(src));
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const hexToRgba = (hex: string, a: number) => {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+};
 
-const TopVideo: React.FC<Pick<ListReelProps, "videoSrc" | "videoStartSec" | "videoLoopSec" | "videoCrop">> = ({ videoSrc, videoStartSec, videoLoopSec, videoCrop }) => {
-  const { fps, width } = useVideoConfig();
-  const loopFrames = Math.max(1, Math.round(videoLoopSec * fps));
-  const startFrom = Math.round(videoStartSec * fps);
-  const src = resolveSrc(videoSrc);
-  let video: React.ReactNode;
-  if (videoCrop) {
-    // 고른 부분(x·y·w·h)이 칸을 꽉 채우도록 확대하고 가운데에 맞춘다. 영상은 원본 크기 그대로 두고 통째로 옮긴다.
-    const s = Math.max(width / videoCrop.w, VIDEO_H / videoCrop.h);
-    const tx = (width - videoCrop.w * s) / 2 - videoCrop.x * s;
-    const ty = (VIDEO_H - videoCrop.h * s) / 2 - videoCrop.y * s;
-    video = (
-      <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${s})` }}>
-        <OffthreadVideo muted src={src} startFrom={startFrom} style={{ display: "block", maxWidth: "none" }} />
-      </div>
-    );
-  } else {
-    video = <OffthreadVideo muted src={src} startFrom={startFrom} style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
-  }
+// 원본에서 crop 영역만 골라 칸(boxW×boxH)을 꽉 채운다. 영상은 원본 크기 그대로 두고 통째로 옮긴다.
+const CropVideo: React.FC<{ src: string; startSec: number; loopSec: number; crop: Crop; boxW: number; boxH: number; style?: React.CSSProperties }> = ({ src, startSec, loopSec, crop, boxW, boxH, style }) => {
+  const { fps } = useVideoConfig();
+  const s = Math.max(boxW / crop.w, boxH / crop.h);
+  const tx = (boxW - crop.w * s) / 2 - crop.x * s;
+  const ty = (boxH - crop.h * s) / 2 - crop.y * s;
   return (
-    <div style={{ position: "absolute", left: 0, top: 0, width, height: VIDEO_H, overflow: "hidden", background: "#000" }}>
-      <Loop durationInFrames={loopFrames}>{video}</Loop>
+    <div style={{ position: "absolute", top: 0, width: boxW, height: boxH, overflow: "hidden", background: "#000", ...style }}>
+      <Loop durationInFrames={Math.max(1, Math.round(loopSec * fps))}>
+        <div style={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${s})` }}>
+          <OffthreadVideo muted src={resolveSrc(src)} startFrom={Math.round(startSec * fps)} style={{ display: "block", maxWidth: "none" }} />
+        </div>
+      </Loop>
     </div>
   );
 };
 
+const Icon: React.FC<{ kind: CtaIcon }> = ({ kind }) => {
+  const p = { fill: "none", stroke: "#111", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg width={32} height={32} viewBox="0 0 32 32">
+      {kind === "bookmark" ? <path {...p} d="M9 5h14v22l-7-6-7 6z" /> : null}
+      {kind === "send" ? (
+        <>
+          <path {...p} d="M28 4 3 14l10 4 4 10z" />
+          <path {...p} d="M28 4 13 18" />
+        </>
+      ) : null}
+      {kind === "follow" ? (
+        <>
+          <circle {...p} cx={13} cy={10} r={5} />
+          <path {...p} d="M4 27c0-5 4-8.5 9-8.5s9 3.5 9 8.5" />
+          <path {...p} d="M25 8v8M21 12h8" />
+        </>
+      ) : null}
+    </svg>
+  );
+};
+
 const Guide: React.FC = () => {
-  const box: React.CSSProperties = { position: "absolute", boxSizing: "border-box", border: "4px dashed #FF2D55", background: "rgba(255,45,85,.12)" };
+  const box: React.CSSProperties = { position: "absolute", boxSizing: "border-box", border: "4px dashed #FF2D55", background: "rgba(255,45,85,.14)" };
   const tag: React.CSSProperties = { position: "absolute", fontFamily: PRETENDARD, fontWeight: 600, fontSize: 24, color: "#fff", background: "#FF2D55", padding: "4px 10px" };
   return (
     <AbsoluteFill>
       <div style={{ ...box, left: 0, top: SAFE_BOTTOM, width: 1080, height: 1920 - SAFE_BOTTOM }} />
       <div style={{ ...tag, left: 0, top: SAFE_BOTTOM }}>y {SAFE_BOTTOM} 아래 — 캡션·버튼이 덮는 곳</div>
       <div style={{ ...box, left: 1080 - SAFE_RIGHT, top: 0, width: SAFE_RIGHT, height: SAFE_BOTTOM }} />
-      <div style={{ ...tag, right: 0, top: VIDEO_H + 60, width: SAFE_RIGHT, boxSizing: "border-box", fontSize: 20, textAlign: "center" }}>오른쪽 {SAFE_RIGHT}px 버튼 자리</div>
-      <div style={{ position: "absolute", left: (1080 - PILL_MAX_W) / 2, top: VIDEO_H - 70, width: PILL_MAX_W, height: 140, boxSizing: "border-box", border: "2px dashed #2D7BFF" }} />
+      <div style={{ ...tag, right: 0, top: 20, width: SAFE_RIGHT, boxSizing: "border-box", fontSize: 20, textAlign: "center" }}>오른쪽 {SAFE_RIGHT}px 버튼 자리</div>
     </AbsoluteFill>
   );
 };
 
-export const ListReel: React.FC<ListReelProps> = ({ videoSrc, videoStartSec, videoLoopSec, videoCrop, title, items, accent, showGuide }) => {
-  const [handle] = useState(() => delayRender("ListReel: 폰트 로딩·글자 크기 맞추기"));
+export const ListReel: React.FC<ListReelProps> = (props) => {
+  const { videoSrc, videoStartSec, videoLoopSec, faceCrop, worksheetCrop, worksheetBg, faceSrc, faceStartSec, kicker, headlineLines, items, highlightIndex, highlightTag, accent, ctaLead, ctaItems, handle, listSec, showGuide } = props;
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const [handleId] = useState(() => delayRender("ListReel: 폰트 로딩·글자 크기 맞추기"));
   const [fontsReady, setFontsReady] = useState(false);
-  const [pillFont, setPillFont] = useState(PILL_FONT);
+  const [headFont, setHeadFont] = useState(HEAD_FONT);
   const [listFont, setListFont] = useState(LIST_FONT);
-  const pillRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     loadPretendard()
@@ -118,87 +170,107 @@ export const ListReel: React.FC<ListReelProps> = ({ videoSrc, videoStartSec, vid
       .catch((e) => cancelRender(e));
   }, []);
 
-  // 폰트가 준비된 뒤 실제 크기를 재서 맞춘다: 알약 폭 ≤ 980, 카드+이름 아래 끝 ≤ 1560
+  // 폰트가 준비된 뒤 실제 크기를 재서 맞춘다: 헤드라인 폭 ≤ 960, 목록 아래 끝 ≤ 1560
   useLayoutEffect(() => {
-    if (!fontsReady || !pillRef.current || !bottomRef.current) return;
-    if (pillRef.current.offsetWidth > PILL_MAX_W && pillFont > PILL_FONT_MIN) {
-      setPillFont(pillFont - 1);
+    if (!fontsReady || !headRef.current || !listRef.current || !ctaRef.current) return;
+    if (headRef.current.scrollWidth > WIDTH && headFont > HEAD_FONT_MIN) {
+      setHeadFont(headFont - 2);
       return;
     }
-    const bottom = bottomRef.current.offsetTop + bottomRef.current.offsetHeight;
+    const bottom = LIST_TOP + listRef.current.offsetHeight;
     if (bottom > SAFE_BOTTOM) {
       if (listFont > LIST_FONT_MIN) {
         setListFont(listFont - 1);
         return;
       }
-      cancelRender(
-        new Error(
-          `ListReel: 목록이 안전 영역을 넘습니다(아래 끝 y=${Math.round(bottom)} > ${SAFE_BOTTOM}, 글자 ${LIST_FONT_MIN}px까지 줄임). 목록 줄 수나 문장 길이를 줄이세요.`,
-        ),
-      );
+      cancelRender(new Error(`ListReel: 목록이 안전 영역을 넘습니다(아래 끝 y=${Math.round(bottom)} > ${SAFE_BOTTOM}, 글자 ${LIST_FONT_MIN}px까지 줄임). 목록 줄 수나 문장 길이를 줄이세요.`));
       return;
     }
-    continueRender(handle);
-  }, [fontsReady, pillFont, listFont, title, items, handle]);
+    const ctaBottom = ctaRef.current.offsetTop + ctaRef.current.offsetHeight;
+    if (ctaBottom > SAFE_BOTTOM) {
+      cancelRender(new Error(`ListReel: CTA가 안전 영역을 넘습니다(아래 끝 y=${Math.round(ctaBottom)} > ${SAFE_BOTTOM}). CTA 문구를 줄이세요.`));
+      return;
+    }
+    continueRender(handleId);
+  }, [fontsReady, headFont, listFont, headlineLines, items, ctaItems, handleId]);
+
+  // 목록 → CTA 전환 (listSec 지점 기준: 0~15프레임 목록 퇴장, 10~30프레임 CTA 등장, 줄마다 6프레임씩 늦게)
+  const t0 = Math.round(listSec * fps);
+  const listOut = interpolate(frame, [t0, t0 + 15], [0, 1], clamp);
+  const ctaIn = (i: number): React.CSSProperties => {
+    const p = interpolate(frame, [t0 + 10 + i * 6, t0 + 30 + i * 6], [0, 1], clamp);
+    return { opacity: p, transform: `translateY(${(1 - p) * 20}px)` };
+  };
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: "#F7F5F2",
-        backgroundImage: "linear-gradient(rgba(0,0,0,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.06) 1px, transparent 1px)",
-        backgroundSize: "40px 40px",
-      }}
-    >
-      <TopVideo videoSrc={videoSrc} videoStartSec={videoStartSec} videoLoopSec={videoLoopSec} videoCrop={videoCrop} />
+    <AbsoluteFill style={{ background: BG, backgroundColor: BG_FLAT }}>
+      {/* 키커 */}
+      <div style={{ position: "absolute", left: LEFT, top: 120, display: "flex", alignItems: "center", gap: 16, height: 44 }}>
+        <div style={{ width: 56, height: 8, borderRadius: 4, background: accent }} />
+        <div style={{ fontFamily: PRETENDARD, fontWeight: 700, fontSize: 34, letterSpacing: 1, color: accent, whiteSpace: "nowrap" }}>{kicker}</div>
+      </div>
 
-      {/* 제목 알약: 영상 칸 아래 경계(y=720)에 걸친다 */}
-      <div style={{ position: "absolute", left: 0, top: VIDEO_H, width: 1080, height: 0, display: "flex", justifyContent: "center", alignItems: "center" }}>
+      {/* 헤드라인 2줄 */}
+      <div ref={headRef} style={{ position: "absolute", left: 56, top: 170, width: WIDTH, fontFamily: JUA, fontSize: headFont, lineHeight: 1.15, whiteSpace: "nowrap" }}>
+        {headlineLines.map((line, i) => (
+          <div key={i} style={{ color: i === 0 ? "#fff" : accent }}>
+            {line}
+          </div>
+        ))}
+      </div>
+
+      {/* 영상 칸: 왼쪽 필기 · 오른쪽 얼굴 */}
+      <div style={{ position: "absolute", left: LEFT, top: VIDEO.top, width: WIDTH, height: VIDEO.h, borderRadius: VIDEO.radius, overflow: "hidden", background: BG_FLAT }}>
+        <CropVideo src={videoSrc} startSec={videoStartSec} loopSec={videoLoopSec} crop={worksheetCrop} boxW={WORK_W} boxH={VIDEO.h} style={{ left: 0, background: worksheetBg || "#000" }} />
+        <CropVideo src={faceSrc || videoSrc} startSec={faceSrc ? (faceStartSec ?? 0) : videoStartSec} loopSec={videoLoopSec} crop={faceCrop} boxW={VIDEO.faceW} boxH={VIDEO.h} style={{ right: 0 }} />
         <div
-          ref={pillRef}
-          style={{
-            flexShrink: 0,
-            height: 104,
-            padding: "0 44px",
-            borderRadius: 999,
-            background: "#fff",
-            boxShadow: "0 6px 20px rgba(0,0,0,.18)",
-            display: "flex",
-            alignItems: "center",
-            fontFamily: JUA,
-            fontSize: pillFont,
-            color: "#111",
-            whiteSpace: "nowrap",
-          }}
+          style={{ position: "absolute", left: 20, bottom: 20, padding: "10px 22px", borderRadius: 999, background: "rgba(0,0,0,.6)", fontFamily: PRETENDARD, fontWeight: 600, fontSize: 26, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap" }}
         >
-          {title}
+          {NAME}
         </div>
       </div>
 
-      {/* 목록 카드 + 이름 */}
-      <div ref={bottomRef} style={{ position: "absolute", left: CARD.left, top: CARD.top, width: CARD.width }}>
-        <div
-          style={{
-            boxSizing: "border-box",
-            background: "#2A2A2A",
-            borderRadius: CARD.radius,
-            padding: `${CARD.padV}px ${CARD.padH}px`,
-            display: "flex",
-            flexDirection: "column",
-            gap: ROW_GAP,
-            fontFamily: PRETENDARD,
-            fontSize: listFont,
-            lineHeight: 1.4,
-            color: "#fff",
-          }}
-        >
+      {/* 체크 안내 + 목록 (CTA 구간에서 사라진다) */}
+      <div style={{ opacity: 1 - listOut, transform: `translateY(${-20 * listOut}px)` }}>
+        <div style={{ position: "absolute", left: LEFT, top: HINT_TOP, fontFamily: PRETENDARD, fontWeight: 500, fontSize: 30, lineHeight: 1.2, color: "rgba(255,255,255,.7)", whiteSpace: "nowrap" }}>우리 아이에게 해당되는 번호를 세어 보세요</div>
+        <div ref={listRef} style={{ position: "absolute", left: LEFT, top: LIST_TOP, width: WIDTH, display: "flex", flexDirection: "column", gap: ROW_GAP, fontFamily: PRETENDARD, fontSize: listFont, lineHeight: 1.35, color: "#fff" }}>
           {items.map((item, i) => (
-            <div key={i} style={{ display: "flex" }}>
-              <div style={{ flex: `0 0 ${NUM_W}px`, fontWeight: 800, color: accent }}>{i + 1}</div>
-              <div style={{ fontWeight: 600, maxWidth: TEXT_MAX_W, wordBreak: "keep-all" }}>{item}</div>
+            <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: BOX_GAP }}>
+              <div
+                style={{ flex: `0 0 ${BOX}px`, height: BOX, boxSizing: "border-box", border: `2px solid ${accent}`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 26, lineHeight: 1, color: accent }}
+              >
+                {i + 1}
+              </div>
+              <div style={{ fontWeight: 600, maxWidth: TEXT_MAX_W, wordBreak: "keep-all", minHeight: BOX, display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                {i === highlightIndex ? (
+                  <>
+                    <span style={{ backgroundImage: `linear-gradient(to top, ${hexToRgba(accent, 0.35)} 45%, transparent 45%)`, padding: "0 4px", margin: "0 -4px" }}>{item}</span>
+                    {highlightTag ? <span style={{ marginLeft: 16, padding: "5px 14px", borderRadius: 999, background: accent, color: "#111", fontWeight: 700, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{highlightTag}</span> : null}
+                  </>
+                ) : (
+                  item
+                )}
+              </div>
             </div>
           ))}
         </div>
-        <div style={{ marginTop: 24, textAlign: "center", fontFamily: PRETENDARD, fontWeight: 500, fontSize: 28, lineHeight: 1.2, color: "#555" }}>{NAME}</div>
+      </div>
+
+      {/* CTA 엔딩 */}
+      <div style={{ position: "absolute", left: LEFT, top: 1000, fontFamily: JUA, fontSize: 56, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap", ...ctaIn(0) }}>{ctaLead}</div>
+      <div ref={ctaRef} style={{ position: "absolute", left: LEFT, top: 1100, width: 1080 - SAFE_RIGHT - LEFT, display: "flex", flexDirection: "column", gap: 34, fontFamily: PRETENDARD }}>
+        {ctaItems.map((c, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 24, ...ctaIn(i + 1) }}>
+            <div style={{ flex: "0 0 56px", height: 56, borderRadius: 28, background: accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Icon kind={c.icon} />
+            </div>
+            <div style={{ minHeight: 56, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+              <div style={{ fontWeight: 600, fontSize: 38, lineHeight: 1.3, color: "#fff", wordBreak: "keep-all" }}>{c.text}</div>
+              {c.sub ? <div style={{ marginTop: 6, fontWeight: 500, fontSize: 30, lineHeight: 1.3, color: "rgba(255,255,255,.7)" }}>{c.sub}</div> : null}
+            </div>
+          </div>
+        ))}
+        <div style={{ marginTop: 6, fontWeight: 700, fontSize: 34, lineHeight: 1.2, color: accent, ...ctaIn(ctaItems.length + 1) }}>{handle}</div>
       </div>
 
       {showGuide ? <Guide /> : null}
