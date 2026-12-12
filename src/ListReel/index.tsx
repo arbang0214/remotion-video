@@ -38,7 +38,20 @@ export type ListReelProps = {
   items: string[];
   /** 형광펜 + 태그를 붙일 줄(0부터). 없으면 -1 */
   highlightIndex: number;
-  highlightTag: string;
+  /** 형광펜 줄 끝 태그 문구 (예: "가장 흔해요", "제일 중요해요") */
+  highlightLabel: string;
+  /** 목록 위 안내 문장 */
+  checkGuide: string;
+  /** 목록 아래 한 줄(강조색). 없으면 안 보인다 */
+  checkResult?: string | null;
+  /** split = 왼쪽 필기 + 오른쪽 얼굴 / single = 960×540 한 화면(정면 촬영본) */
+  layout: "split" | "single";
+  /** single 일 때 쓸 부분(원본 px, 16:9). 없으면 화면 전체 */
+  singleCrop?: Crop | null;
+  /** true 면 화면 오른쪽 위에 "검토용 초안" 태그 */
+  draft: boolean;
+  /** 파일명용 */
+  slug: string;
   accent: string;
   ctaLead: string;
   ctaItems: CtaItem[];
@@ -69,6 +82,8 @@ const LIST_TOP = 1050;
 const LIST_FONT = 36;
 const LIST_FONT_MIN = 34;
 const ROW_GAP = 18;
+const ROW_GAP_MIN = 10;
+const MAX_ITEMS = 8;
 const BOX = 46;
 const BOX_GAP = 18;
 const SAFE_BOTTOM = 1560; // 이 아래는 인스타 캡션·버튼이 덮는다
@@ -165,13 +180,14 @@ const Guide: React.FC = () => {
 };
 
 export const ListReel: React.FC<ListReelProps> = (props) => {
-  const { videoSrc, videoStartSec, videoLoopSec, faceCrop, worksheetCrop, worksheetBg, faceSrc, faceStartSec, captions, videoBadge, kicker, headlineLines, items, highlightIndex, highlightTag, accent, ctaLead, ctaItems, handle, listSec, showGuide } = props;
+  const { videoSrc, videoStartSec, videoLoopSec, faceCrop, worksheetCrop, worksheetBg, faceSrc, faceStartSec, captions, videoBadge, kicker, headlineLines, items, highlightIndex, highlightLabel, checkGuide, checkResult, layout, singleCrop, draft, accent, ctaLead, ctaItems, handle, listSec, showGuide } = props;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const [handleId] = useState(() => delayRender("ListReel: 폰트 로딩·글자 크기 맞추기"));
   const [fontsReady, setFontsReady] = useState(false);
   const [headFont, setHeadFont] = useState(HEAD_FONT);
   const [listFont, setListFont] = useState(LIST_FONT);
+  const [rowGap, setRowGap] = useState(ROW_GAP);
   const headRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
@@ -185,6 +201,10 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
   // 폰트가 준비된 뒤 실제 크기를 재서 맞춘다: 헤드라인 폭 ≤ 960, 목록 아래 끝 ≤ 1560
   useLayoutEffect(() => {
     if (!fontsReady || !headRef.current || !listRef.current || !ctaRef.current) return;
+    if (items.length > MAX_ITEMS) {
+      cancelRender(new Error(`ListReel: 목록이 ${items.length}줄입니다. 7~8줄만 허용합니다 — 줄 수를 줄이세요.`));
+      return;
+    }
     if (headRef.current.scrollWidth > WIDTH && headFont > HEAD_FONT_MIN) {
       setHeadFont(headFont - 2);
       return;
@@ -195,7 +215,11 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
         setListFont(listFont - 1);
         return;
       }
-      cancelRender(new Error(`ListReel: 목록이 안전 영역을 넘습니다(아래 끝 y=${Math.round(bottom)} > ${SAFE_BOTTOM}, 글자 ${LIST_FONT_MIN}px까지 줄임). 목록 줄 수나 문장 길이를 줄이세요.`));
+      if (rowGap > ROW_GAP_MIN) {
+        setRowGap(rowGap - 2);
+        return;
+      }
+      cancelRender(new Error(`ListReel: 목록이 안전 영역을 넘습니다(아래 끝 y=${Math.round(bottom)} > ${SAFE_BOTTOM}, 글자 ${LIST_FONT_MIN}px·줄 간격 ${ROW_GAP_MIN}px까지 줄임). 목록 줄 수나 문장 길이를 줄이세요.`));
       return;
     }
     const ctaBottom = ctaRef.current.offsetTop + ctaRef.current.offsetHeight;
@@ -204,7 +228,7 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
       return;
     }
     continueRender(handleId);
-  }, [fontsReady, headFont, listFont, headlineLines, items, ctaItems, handleId]);
+  }, [fontsReady, headFont, listFont, rowGap, headlineLines, items, checkResult, ctaItems, handleId]);
 
   const sec = frame / fps;
   const current = captions?.find((c) => sec >= c.from && sec < c.to);
@@ -237,8 +261,14 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
 
       {/* 영상 칸: 왼쪽 필기 · 오른쪽 얼굴 */}
       <div style={{ position: "absolute", left: LEFT, top: VIDEO.top, width: WIDTH, height: VIDEO.h, borderRadius: VIDEO.radius, overflow: "hidden", background: BG_FLAT }}>
-        <CropVideo src={videoSrc} startSec={videoStartSec} loopSec={videoLoopSec} crop={worksheetCrop} boxW={WORK_W} boxH={VIDEO.h} style={{ left: 0, background: worksheetBg || "#000" }} />
-        <CropVideo src={faceSrc || videoSrc} startSec={faceSrc ? (faceStartSec ?? 0) : videoStartSec} loopSec={videoLoopSec} crop={faceCrop} boxW={VIDEO.faceW} boxH={VIDEO.h} style={{ right: 0 }} />
+        {layout === "single" ? (
+          <CropVideo src={videoSrc} startSec={videoStartSec} loopSec={videoLoopSec} crop={singleCrop ?? { x: 0, y: 0, w: 1920, h: 1080 }} boxW={WIDTH} boxH={VIDEO.h} style={{ left: 0 }} />
+        ) : (
+          <>
+            <CropVideo src={videoSrc} startSec={videoStartSec} loopSec={videoLoopSec} crop={worksheetCrop} boxW={WORK_W} boxH={VIDEO.h} style={{ left: 0, background: worksheetBg || "#000" }} />
+            <CropVideo src={faceSrc || videoSrc} startSec={faceSrc ? (faceStartSec ?? 0) : videoStartSec} loopSec={videoLoopSec} crop={faceCrop} boxW={VIDEO.faceW} boxH={VIDEO.h} style={{ right: 0 }} />
+          </>
+        )}
         {/* 얼굴 칸 오른쪽 위: 표시 칩 + 그 아래 작은 이름 글씨(배경 없음) */}
         <div style={{ position: "absolute", right: 20, top: 20, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
           {videoBadge ? (
@@ -250,8 +280,8 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
           <div style={{ paddingRight: 6, fontFamily: PRETENDARD, fontWeight: 600, fontSize: 21, lineHeight: 1.2, color: "rgba(0,0,0,.62)", whiteSpace: "nowrap" }}>{NAME}</div>
         </div>
         {current ? (
-          <div style={{ position: "absolute", right: 0, width: VIDEO.faceW, bottom: 20, display: "flex", justifyContent: "center" }}>
-            <div style={{ maxWidth: VIDEO.faceW - 32, boxSizing: "border-box", padding: "10px 22px", borderRadius: 18, background: "rgba(0,0,0,.72)", fontFamily: PRETENDARD, fontWeight: 700, fontSize: 32, lineHeight: 1.3, color: "#fff", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all" }}>
+          <div style={{ position: "absolute", right: 0, width: layout === "single" ? WIDTH : VIDEO.faceW, bottom: 20, display: "flex", justifyContent: "center" }}>
+            <div style={{ maxWidth: (layout === "single" ? 760 : VIDEO.faceW) - 32, boxSizing: "border-box", padding: "10px 22px", borderRadius: 18, background: "rgba(0,0,0,.72)", fontFamily: PRETENDARD, fontWeight: 700, fontSize: 32, lineHeight: 1.3, color: "#fff", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all" }}>
               {current.text.split(/(\[\[.*?\]\])/).map((part, i) =>
                 part.startsWith("[[") ? (
                   <span key={i} style={{ color: accent }}>
@@ -268,27 +298,32 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
 
       {/* 체크 안내 + 목록 (CTA 구간에서 사라진다) */}
       <div style={{ opacity: 1 - listOut, transform: `translateY(${-20 * listOut}px)` }}>
-        <div style={{ position: "absolute", left: LEFT, top: HINT_TOP, fontFamily: PRETENDARD, fontWeight: 500, fontSize: 30, lineHeight: 1.2, color: "rgba(255,255,255,.7)", whiteSpace: "nowrap" }}>우리 아이에게 해당되는 번호를 세어 보세요</div>
-        <div ref={listRef} style={{ position: "absolute", left: LEFT, top: LIST_TOP, width: WIDTH, display: "flex", flexDirection: "column", gap: ROW_GAP, fontFamily: PRETENDARD, fontSize: listFont, lineHeight: 1.35, color: "#fff" }}>
-          {items.map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: BOX_GAP }}>
-              <div
-                style={{ flex: `0 0 ${BOX}px`, height: BOX, boxSizing: "border-box", border: `2px solid ${accent}`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 26, lineHeight: 1, color: accent }}
-              >
-                {i + 1}
+        <div style={{ position: "absolute", left: LEFT, top: HINT_TOP, fontFamily: PRETENDARD, fontWeight: 500, fontSize: 30, lineHeight: 1.2, color: "rgba(255,255,255,.7)", whiteSpace: "nowrap" }}>{checkGuide}</div>
+        <div ref={listRef} style={{ position: "absolute", left: LEFT, top: LIST_TOP, width: WIDTH, fontFamily: PRETENDARD }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: rowGap, fontSize: listFont, lineHeight: 1.35, color: "#fff" }}>
+            {items.map((item, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: BOX_GAP }}>
+                <div
+                  style={{ flex: `0 0 ${BOX}px`, height: BOX, marginTop: Math.max(0, (listFont * 1.35 - BOX) / 2), boxSizing: "border-box", border: `2px solid ${accent}`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 26, lineHeight: 1, color: accent }}
+                >
+                  {i + 1}
+                </div>
+                <div style={{ fontWeight: 600, maxWidth: TEXT_MAX_W, wordBreak: "keep-all", minHeight: BOX }}>
+                  {i === highlightIndex ? (
+                    <>
+                      <span style={{ backgroundImage: `linear-gradient(to top, ${hexToRgba(accent, 0.35)} 45%, transparent 45%)`, padding: "0 4px", margin: "0 -4px", WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" }}>{item}</span>
+                      {highlightLabel ? (
+                        <span style={{ display: "inline-block", verticalAlign: "middle", marginLeft: 16, marginTop: -4, padding: "5px 14px", borderRadius: 999, background: accent, color: "#111", fontWeight: 700, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{highlightLabel}</span>
+                      ) : null}
+                    </>
+                  ) : (
+                    item
+                  )}
+                </div>
               </div>
-              <div style={{ fontWeight: 600, maxWidth: TEXT_MAX_W, wordBreak: "keep-all", minHeight: BOX, display: "flex", alignItems: "center", flexWrap: "wrap" }}>
-                {i === highlightIndex ? (
-                  <>
-                    <span style={{ backgroundImage: `linear-gradient(to top, ${hexToRgba(accent, 0.35)} 45%, transparent 45%)`, padding: "0 4px", margin: "0 -4px" }}>{item}</span>
-                    {highlightTag ? <span style={{ marginLeft: 16, padding: "5px 14px", borderRadius: 999, background: accent, color: "#111", fontWeight: 700, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{highlightTag}</span> : null}
-                  </>
-                ) : (
-                  item
-                )}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          {checkResult ? <div style={{ marginTop: 14, fontWeight: 600, fontSize: 30, lineHeight: 1.3, color: accent, whiteSpace: "nowrap" }}>{checkResult}</div> : null}
         </div>
       </div>
 
@@ -308,6 +343,10 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
         ))}
         <div style={{ marginTop: 6, fontWeight: 700, fontSize: 34, lineHeight: 1.2, color: accent, ...ctaIn(ctaItems.length + 1) }}>{handle}</div>
       </div>
+
+      {draft ? (
+        <div style={{ position: "absolute", right: 40, top: 40, padding: "8px 18px", borderRadius: 10, background: "rgba(0,0,0,.7)", border: "1px solid rgba(255,255,255,.25)", fontFamily: PRETENDARD, fontWeight: 600, fontSize: 24, lineHeight: 1.2, color: "#fff" }}>검토용 초안</div>
+      ) : null}
 
       {showGuide ? <Guide /> : null}
     </AbsoluteFill>

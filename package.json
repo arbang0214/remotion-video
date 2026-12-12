@@ -30,7 +30,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render-thumbs": "node scripts/render-thumbs.mjs"
+    "render-thumbs": "node scripts/render-thumbs.mjs",
+    "render-all": "node scripts/render-all.mjs"
   },
   "sideEffects": [
     "*.css"
