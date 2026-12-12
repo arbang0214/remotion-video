@@ -17,6 +17,15 @@ export const REEL_CALC: ListReelProps = {
   worksheetBg: "#fefefe",
   faceSrc: null,
   faceStartSec: null,
+  // 선생님 말 받아쓰기(소리는 끄고 자막으로). 시각은 영상 0초 기준
+  captions: [
+    { from: 0.9, to: 4.1, text: "[[28 × 42]]이고요" },
+    { from: 4.1, to: 10.4, text: "이거를 하면 [[1176㎠]]" },
+    { from: 10.6, to: 13.2, text: "이렇게 답이 됩니다" },
+    { from: 13.4, to: 15.5, text: "자, 좀 이해가 됐을까요?" },
+    { from: 15.5, to: 19, text: "두 개 비교하는 거, 이해됐을까요?" },
+  ],
+  videoBadge: "실제 수업 영상",
   kicker: "초등 계산 실수",
   headlineLines: ["KAIST 박사가 본", "계산 실수 진짜 원인 8가지"],
   accent: "#EC8484",

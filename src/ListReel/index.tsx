@@ -10,6 +10,8 @@ export type Crop = { x: number; y: number; w: number; h: number };
 export type CtaIcon = "bookmark" | "send" | "follow";
 export type CtaItem = { icon: CtaIcon; text: string; sub?: string };
 
+export type Caption = { from: number; to: number; text: string };
+
 export type ListReelProps = {
   /** public/ 기준 경로(예: "reel/calc.mp4") 또는 http(s) 주소 */
   videoSrc: string;
@@ -26,6 +28,10 @@ export type ListReelProps = {
   /** 얼굴 칸에 다른 영상을 쓸 때(스튜디오 정면 촬영본 등). 없으면 videoSrc 를 같이 쓴다 */
   faceSrc?: string | null;
   faceStartSec?: number | null;
+  /** 필기 칸 아래쪽 자막(초, 영상 시작 기준). [[ ]] 안은 강조색. 자막이 있으면 이름표는 얼굴 칸 왼쪽 아래로 옮겨진다 */
+  captions?: Caption[] | null;
+  /** 영상 칸 오른쪽 위 표시(예: "실제 수업 영상"). 비우면 안 보인다 */
+  videoBadge?: string | null;
   kicker: string;
   /** 2줄. 첫 줄 흰색, 둘째 줄 강조색 */
   headlineLines: string[];
@@ -153,7 +159,7 @@ const Guide: React.FC = () => {
 };
 
 export const ListReel: React.FC<ListReelProps> = (props) => {
-  const { videoSrc, videoStartSec, videoLoopSec, faceCrop, worksheetCrop, worksheetBg, faceSrc, faceStartSec, kicker, headlineLines, items, highlightIndex, highlightTag, accent, ctaLead, ctaItems, handle, listSec, showGuide } = props;
+  const { videoSrc, videoStartSec, videoLoopSec, faceCrop, worksheetCrop, worksheetBg, faceSrc, faceStartSec, captions, videoBadge, kicker, headlineLines, items, highlightIndex, highlightTag, accent, ctaLead, ctaItems, handle, listSec, showGuide } = props;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const [handleId] = useState(() => delayRender("ListReel: 폰트 로딩·글자 크기 맞추기"));
@@ -194,6 +200,11 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
     continueRender(handleId);
   }, [fontsReady, headFont, listFont, headlineLines, items, ctaItems, handleId]);
 
+  const caption = captions && captions.length > 0;
+  const sec = frame / fps;
+  const current = caption ? captions.find((c) => sec >= c.from && sec < c.to) : undefined;
+  const chip: React.CSSProperties = { position: "absolute", padding: "10px 22px", borderRadius: 999, background: "rgba(0,0,0,.6)", fontFamily: PRETENDARD, fontWeight: 600, fontSize: 26, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap" };
+
   // 목록 → CTA 전환 (listSec 지점 기준: 0~15프레임 목록 퇴장, 10~30프레임 CTA 등장, 줄마다 6프레임씩 늦게)
   const t0 = Math.round(listSec * fps);
   const listOut = interpolate(frame, [t0, t0 + 15], [0, 1], clamp);
@@ -223,11 +234,29 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
       <div style={{ position: "absolute", left: LEFT, top: VIDEO.top, width: WIDTH, height: VIDEO.h, borderRadius: VIDEO.radius, overflow: "hidden", background: BG_FLAT }}>
         <CropVideo src={videoSrc} startSec={videoStartSec} loopSec={videoLoopSec} crop={worksheetCrop} boxW={WORK_W} boxH={VIDEO.h} style={{ left: 0, background: worksheetBg || "#000" }} />
         <CropVideo src={faceSrc || videoSrc} startSec={faceSrc ? (faceStartSec ?? 0) : videoStartSec} loopSec={videoLoopSec} crop={faceCrop} boxW={VIDEO.faceW} boxH={VIDEO.h} style={{ right: 0 }} />
-        <div
-          style={{ position: "absolute", left: 20, bottom: 20, padding: "10px 22px", borderRadius: 999, background: "rgba(0,0,0,.6)", fontFamily: PRETENDARD, fontWeight: 600, fontSize: 26, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap" }}
-        >
-          {NAME}
-        </div>
+        {/* 자막이 있으면 필기 칸 아래는 자막 자리 → 이름표는 얼굴 칸 왼쪽 아래로 */}
+        <div style={{ ...chip, bottom: 20, left: caption ? WORK_W + VIDEO.gap + 20 : 20 }}>{NAME}</div>
+        {videoBadge ? (
+          <div style={{ ...chip, right: 20, top: 20, display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 12, height: 12, borderRadius: 6, background: accent }} />
+            {videoBadge}
+          </div>
+        ) : null}
+        {current ? (
+          <div style={{ position: "absolute", left: 0, width: WORK_W, bottom: 20, display: "flex", justifyContent: "center" }}>
+            <div style={{ maxWidth: WORK_W - 40, boxSizing: "border-box", padding: "10px 22px", borderRadius: 18, background: "rgba(0,0,0,.72)", fontFamily: PRETENDARD, fontWeight: 700, fontSize: 32, lineHeight: 1.3, color: "#fff", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all" }}>
+              {current.text.split(/(\[\[.*?\]\])/).map((part, i) =>
+                part.startsWith("[[") ? (
+                  <span key={i} style={{ color: accent }}>
+                    {part.slice(2, -2)}
+                  </span>
+                ) : (
+                  part
+                ),
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* 체크 안내 + 목록 (CTA 구간에서 사라진다) */}
