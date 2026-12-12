@@ -23,7 +23,7 @@ export const REEL_CALC: ListReelProps = {
     { from: 4.1, to: 10.4, text: "이거를 하면 [[1176㎠]]" },
     { from: 10.6, to: 13.2, text: "이렇게 답이 됩니다" },
     { from: 13.4, to: 15.5, text: "자, 좀 이해가 됐을까요?" },
-    { from: 15.5, to: 19, text: "두 개 비교하는 거, 이해됐을까요?" },
+    { from: 15.5, to: 19, text: "두 개 비교하는 거,\n이해됐을까요?" },
   ],
   videoBadge: "실제 수업 영상",
   kicker: "초등 계산 실수",
