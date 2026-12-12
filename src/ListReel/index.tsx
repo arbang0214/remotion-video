@@ -7,7 +7,7 @@ import { loadFont as loadJua } from "@remotion/google-fonts/Jua";
 // 1080×1920. 0프레임부터 헤드라인·목록이 모두 보인다. 다음 편은 props 만 바꿔 다시 렌더한다 — 데이터는 ./episodes.ts
 
 export type Crop = { x: number; y: number; w: number; h: number };
-export type CtaIcon = "bookmark" | "send" | "follow";
+export type CtaIcon = "bookmark" | "send" | "follow" | "chat";
 export type CtaItem = { icon: CtaIcon; text: string; sub?: string };
 
 export type Caption = { from: number; to: number; text: string };
@@ -132,6 +132,12 @@ const Icon: React.FC<{ kind: CtaIcon }> = ({ kind }) => {
         <>
           <path {...p} d="M28 4 3 14l10 4 4 10z" />
           <path {...p} d="M28 4 13 18" />
+        </>
+      ) : null}
+      {kind === "chat" ? (
+        <>
+          <path {...p} d="M5 6h22v15H15l-6 5v-5H5z" />
+          <path {...p} d="M11 12h10M11 16h6" />
         </>
       ) : null}
       {kind === "follow" ? (
@@ -288,7 +294,7 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
 
       {/* CTA 엔딩 */}
       <div style={{ position: "absolute", left: LEFT, top: 1000, fontFamily: JUA, fontSize: 56, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap", ...ctaIn(0) }}>{ctaLead}</div>
-      <div ref={ctaRef} style={{ position: "absolute", left: LEFT, top: 1100, width: 1080 - SAFE_RIGHT - LEFT, display: "flex", flexDirection: "column", gap: 34, fontFamily: PRETENDARD }}>
+      <div ref={ctaRef} style={{ position: "absolute", left: LEFT, top: 1100, width: 1080 - SAFE_RIGHT - LEFT, display: "flex", flexDirection: "column", gap: ctaItems.length > 3 ? 24 : 34, fontFamily: PRETENDARD }}>
         {ctaItems.map((c, i) => (
           <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 24, ...ctaIn(i + 1) }}>
             <div style={{ flex: "0 0 56px", height: 56, borderRadius: 28, background: accent, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -296,7 +302,7 @@ export const ListReel: React.FC<ListReelProps> = (props) => {
             </div>
             <div style={{ minHeight: 56, display: "flex", flexDirection: "column", justifyContent: "center" }}>
               <div style={{ fontWeight: 600, fontSize: 38, lineHeight: 1.3, color: "#fff", wordBreak: "keep-all" }}>{c.text}</div>
-              {c.sub ? <div style={{ marginTop: 6, fontWeight: 500, fontSize: 30, lineHeight: 1.3, color: "rgba(255,255,255,.7)" }}>{c.sub}</div> : null}
+              {c.sub ? <div style={{ marginTop: 6, fontWeight: 500, fontSize: 30, lineHeight: 1.3, color: "rgba(255,255,255,.7)", fontFeatureSettings: '"calt" 0, "liga" 0', fontVariantLigatures: "none" }}>{c.sub}</div> : null}
             </div>
           </div>
         ))}
