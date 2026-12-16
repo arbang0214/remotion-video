@@ -18,12 +18,13 @@ captions.json : {ID: {"ig": 인스타 본문, "threads": 스레드 본문}}
 posted.tsv    : ID \t 인스타/스레드 \t 게시물 주소 \t 올린 시각   (한 번 올린 건 다시 안 올림)
 
 인스타(인스타 로그인 방식)·스레드 API 둘 다 파일을 직접 받지 않고 공개 주소만 받는다.
-그래서 올리는 동안만 이 Mac 에서 올릴 파일들을 cloudflared 임시 터널(trycloudflare.com)로 열고,
-게시가 끝나면 바로 닫는다. 주소에는 무작위 이름을 붙이고, 올릴 파일만 든 임시 폴더만 연다.
+그래서 올리는 동안만 올릴 파일들을 Vercel(vercel_project.json 의 프로젝트)에 무작위 이름으로 배포해 열고,
+게시가 끝나면 파일 없는 배포로 덮어 내린다. Vercel 이 안 되면 이 Mac 에서 cloudflared 임시 터널로 연다(예전 방식).
 결과는 슬랙(../slack_webhook.url)에 올린다.
 """
 import contextlib
 import datetime as dt
+import fcntl
 import functools
 import http.server
 import json
@@ -134,14 +135,93 @@ def _open_tunnel(cf, port, first_name):
         raise
 
 
+# (12/16) trycloudflare 임시 터널이 저녁 내내 안 열려 R57 이 빠졌다(429 + 주소가 밖에서 안 열림).
+# 그래서 공개 주소는 Vercel 에 잠깐 배포해서 만들고, Vercel 이 안 될 때만 예전 터널 방식으로 넘어간다.
+VERCEL_NODE = next((p for p in ("/opt/homebrew/bin/node", "/usr/local/bin/node") if os.path.exists(p)), "node")
+VERCEL_CLI = os.path.expanduser("~/.local/vercel-cli/node_modules/vercel/dist/vc.js")
+VERCEL_PROJECT = os.path.join(HERE, "vercel_project.json")  # {"projectId","orgId","projectName","base"} — 로그인은 vercel CLI 것을 쓴다
+
+
+def _vercel(cwd, *args):
+    r = subprocess.run([VERCEL_NODE, VERCEL_CLI, *args], cwd=cwd, capture_output=True, text=True, timeout=900,
+                       env={**os.environ, "PATH": os.path.dirname(VERCEL_NODE) + ":" + os.environ.get("PATH", "")})
+    if r.returncode != 0:
+        raise RuntimeError(f"vercel {args[0]} 실패: {(r.stderr or r.stdout).strip()[-300:]}")
+    return r.stdout
+
+
+def _vercel_deploy(files):
+    """{이름: 원본 경로}를 Vercel 프로젝트의 공개(production) 배포로 올린다. 빈 dict 면 파일 없는 배포로 덮어 공개를 내린다."""
+    with open(VERCEL_PROJECT, encoding="utf-8") as f:
+        proj = json.load(f)
+    site = tempfile.mkdtemp(prefix="shorts_vc_")
+    try:
+        os.makedirs(os.path.join(site, ".vercel"))
+        with open(os.path.join(site, ".vercel", "project.json"), "w") as f:
+            json.dump({k: proj[k] for k in ("projectId", "orgId", "projectName")}, f)
+        with open(os.path.join(site, "index.html"), "w") as f:
+            f.write("ok")
+        for name, src in files.items():
+            shutil.copy(src, os.path.join(site, name))
+        _vercel(site, "deploy", "--prod", "--yes")
+    finally:
+        shutil.rmtree(site, ignore_errors=True)
+    return proj["base"].rstrip("/")
+
+
+def _vercel_urls(paths, names):
+    """Vercel 에 올리고, 밖에서 파일 크기까지 맞게 열리는 것을 확인한 뒤 공개 주소의 앞부분을 준다."""
+    base = _vercel_deploy(dict(zip(names, paths)))
+    err = None
+    for _ in range(24):  # 최대 약 2분
+        try:
+            for name, path in zip(names, paths):
+                req = urllib.request.Request(f"{base}/{name}", method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    if r.status != 200 or int(r.headers.get("Content-Length") or -1) != os.path.getsize(path):
+                        raise RuntimeError(f"{name}: HTTP {r.status}, 크기 {r.headers.get('Content-Length')}")
+            return base
+        except Exception as e:
+            err = repr(e)
+            time.sleep(5)
+    raise RuntimeError(f"Vercel 주소가 열리지 않음 ({base}, 마지막 오류: {err})")
+
+
 @contextlib.contextmanager
 def public_urls(paths):
-    """파일들을 임시 공개 주소로 열고 주소 목록을 준다. with 블록이 끝나면 서버·터널·임시 폴더를 모두 정리한다."""
+    """파일들을 임시 공개 주소로 열고 주소 목록을 준다. with 블록이 끝나면 공개를 내리고 임시 파일을 정리한다.
+    먼저 Vercel 로 올리고, 안 되면 이 Mac 에서 cloudflared 임시 터널을 여는 예전 방식으로 넘어간다."""
+    names = [secrets.token_hex(12) + os.path.splitext(p)[1].lower() for p in paths]
+    base = None
+    # 공개 주소가 하나라서, 두 게시가 겹치면 뒤의 배포가 앞의 파일을 지운다 → 앞의 게시가 끝날 때까지 기다린다.
+    lock = open(os.path.join(HERE, ".vercel.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if os.path.exists(VERCEL_PROJECT) and os.path.exists(VERCEL_CLI):
+        try:
+            base = _vercel_urls(paths, names)
+        except Exception as e:
+            print(f"Vercel 공개 실패 → cloudflared 터널로 넘어감: {e}", flush=True)
+    if base:
+        try:
+            yield [f"{base}/{n}" for n in names]
+        finally:
+            try:
+                _vercel_deploy({})  # 파일 없는 배포로 덮어 공개 주소에서 내린다 (옛 배포는 Vercel 안에 남지만 로그인해야 열림)
+            except Exception as e:
+                print(f"Vercel 공개 내리기 실패(파일이 무작위 이름으로 남아 있음): {e}", flush=True)
+            lock.close()
+        return
+    lock.close()
+    with _tunnel_urls(paths, names) as urls:
+        yield urls
+
+
+@contextlib.contextmanager
+def _tunnel_urls(paths, names):
+    """예전 방식: 올릴 파일만 든 임시 폴더를 cloudflared 임시 터널(trycloudflare.com)로 연다."""
     tmp = tempfile.mkdtemp(prefix="shorts_")
-    names = []
-    for path in paths:
-        names.append(secrets.token_hex(12) + os.path.splitext(path)[1].lower())
-        os.symlink(os.path.abspath(path), os.path.join(tmp, names[-1]))
+    for path, name in zip(paths, names):
+        os.symlink(os.path.abspath(path), os.path.join(tmp, name))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=tmp))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     cf = shutil.which("cloudflared") or next(
