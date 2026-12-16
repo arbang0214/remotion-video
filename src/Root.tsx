@@ -18,6 +18,8 @@ import { ParentQnA, parentQnADuration } from "./ParentQnA";
 import { EPISODES } from "./ParentQnA/qna";
 import { EventReel, EVENT_REEL_DURATION } from "./EventReel";
 import { Thumbnail } from "./Thumbnail";
+import { ListReel, LIST_REEL_FPS, FACE_ZOOM_WARN, faceZoom, listReelDuration } from "./ListReel";
+import { REEL_CALC, REELS, reelId, reelProps } from "./ListReel/episodes";
 import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS } from "./Thumbnail/variants";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
@@ -27,6 +29,28 @@ import { Logo } from "./HelloWorld/Logo";
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {[{ id: "ListReel", props: REEL_CALC }, ...REELS.map((e) => ({ id: reelId(e), props: reelProps(e) }))].map((r) => (
+        <Composition
+          key={r.id}
+          id={r.id}
+          component={ListReel}
+          durationInFrames={listReelDuration(r.props)}
+          fps={LIST_REEL_FPS}
+          width={1080}
+          height={1920}
+          defaultProps={r.props}
+          calculateMetadata={({ props }) => {
+            const zoom = faceZoom(props.faceCrop);
+            if (props.layout === "split" && !props.faceSrc && zoom > FACE_ZOOM_WARN) {
+              console.warn(`[${r.id}] 경고: 얼굴 확대 배율 ${zoom.toFixed(2)}배 (> ${FACE_ZOOM_WARN}). 흐릴 수 있으니 얼굴 확인본으로 확인하세요.`);
+            }
+            if (props.items.length < 7) {
+              console.warn(`[${r.id}] 경고: 목록이 ${props.items.length}줄입니다(권장 7~8줄).`);
+            }
+            return { durationInFrames: listReelDuration(props) };
+          }}
+        />
+      ))}
       <Composition id="EventReelP9" component={EventReel} durationInFrames={EVENT_REEL_DURATION} fps={30} width={1080} height={1920} />
       <Composition
         id="ParentQnAShorts"

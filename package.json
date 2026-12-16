@@ -10,6 +10,7 @@
     "@remotion/google-fonts": "^4.0.523",
     "@remotion/tailwind-v4": "4.0.523",
     "@remotion/zod-types": "4.0.523",
+    "pretendard": "^1.3.9",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "remotion": "4.0.523",
@@ -29,7 +30,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render-thumbs": "node scripts/render-thumbs.mjs"
+    "render-thumbs": "node scripts/render-thumbs.mjs",
+    "render-all": "node scripts/render-all.mjs"
   },
   "sideEffects": [
     "*.css"
