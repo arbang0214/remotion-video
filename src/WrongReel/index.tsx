@@ -2,7 +2,7 @@
 // 여기서 그리는 것: 검정 배경, 상단 띠, 좌측 하단 선생님 영상, 문제 줄, 판정(취소선 → 맞는 값), 시험지 아이콘, 엔딩 질문, 끝 카드.
 // 풀이 줄(손글씨 모션 자막)은 이 영상 위에 scripts/wrong_reel.py subs 가 얹는다(자리는 timing.json 의 layout.solTop).
 import React, { useEffect, useState } from "react";
-import { AbsoluteFill, Easing, OffthreadVideo, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from "remotion";
 import config from "../../data/wrong-reel.json";
 import timingJson from "./timing.json";
 
@@ -33,8 +33,8 @@ const BG = "#0A0A0A";
 const ACCENT = config.accent;
 const WRONG = config.wrong;
 const FPS = config.fps;
-// 선생님 영상 칸: 왼쪽 아래, 릴스 계정명·캡션(대략 y 1545 아래)에 닿지 않게 띄운다
-const CAM = { x: 50, y: 1100, w: 449, h: 430 };
+// 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
+const CAM = { x: -70, y: 1078, w: 880, h: 842 };
 
 let fontPromise: Promise<unknown> | null = null;
 const loadFont = () => {
@@ -189,6 +189,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         <span style={{ width: 8, height: 30, borderRadius: 4, background: ACCENT, opacity: 0.8 }} />
         {config.strip}
       </div>
+      <div style={{ position: "absolute", right: 64, top: 146, fontFamily: FONT, fontWeight: 600, fontSize: 28, lineHeight: "36px", color: "rgba(255,255,255,.42)", whiteSpace: "nowrap" }}>KAIST 학·석·박사 이강준T</div>
 
       {/* 문제 + 판정 */}
       <div style={{ opacity: stackOut }}>
@@ -263,14 +264,13 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         </div>
       ) : null}
 
-      {/* 선생님 영상: 왼쪽 아래 */}
-      <div style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, borderRadius: 30, overflow: "hidden", boxShadow: "0 0 0 3px rgba(255,255,255,.14)" }}>
-        <OffthreadVideo src={staticFile(`wrong-reel/${id}.mp4`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      </div>
-      <div style={{ position: "absolute", left: CAM.x + CAM.w + 30, top: CAM.y + CAM.h - 92, fontFamily: FONT, whiteSpace: "nowrap" }}>
-        <div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, color: "rgba(255,255,255,.92)" }}>이강준T</div>
-        <div style={{ marginTop: 6, fontWeight: 600, fontSize: 26, lineHeight: 1.2, color: "rgba(255,255,255,.5)" }}>KAIST 학·석·박사</div>
-      </div>
+      {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 왼쪽·아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
+      <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
+      <Img
+        src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)}
+        style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: "linear-gradient(to right, #000 86%, transparent 99%)", maskImage: "linear-gradient(to right, #000 86%, transparent 99%)" }}
+      />
+      <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
     </AbsoluteFill>
   );
 };

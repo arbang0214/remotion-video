@@ -2,6 +2,7 @@
 """릴스 '우리 아이 여기서 틀려요' — 원본을 편별로 자르고(1단계) 시각표를 만든다.
 
   python3 scripts/wrong_reel.py cut [ep1 ep2 ...]     원본 자르기 + 시각표
+  python3 scripts/wrong_reel.py matte [ep1 ep2 ...]   선생님 누끼(인물 분리) → public/wrong-reel/<편>/00001.png … (투명 배경)
   python3 scripts/wrong_reel.py subs [ep1 ep2 ...]    풀이 줄(손글씨 모션 자막) 얹기 → out/wrong-reel/<편>.mp4
                                                       (먼저 바탕 영상 out/wrong-reel/<편>-base.mp4 를 Remotion 으로 렌더)
 
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "data/wrong-reel.json").read_text())
 FPS = CFG["fps"]
 SPEED = CFG["speed"]
-W, H = 752, 720
+W, H = 940, 900
 
 
 def plan(ep):
@@ -132,6 +133,32 @@ def subs(name, ep, marks):
     print(f"{name}: {out.relative_to(ROOT)}")
 
 
+def matte(name):
+    """자른 영상의 프레임마다 사람만 남긴 투명 PNG 를 만든다(scripts/person_mask.swift, macOS Vision)."""
+    import os
+    import shutil
+    import tempfile
+    tmp = Path(os.environ.get("CLAUDE_JOB_DIR", tempfile.gettempdir())) / "tmp" / f"matte_{name}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "f").mkdir(parents=True)
+    tool = tmp.parent / "person_mask"
+    if not tool.exists():
+        subprocess.run(["swiftc", "-O", str(ROOT / "scripts/person_mask.swift"), "-o", str(tool)], check=True)
+    src = ROOT / "public/wrong-reel" / f"{name}.mp4"
+    q = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    subprocess.run(q + ["-i", str(src), "-start_number", "1", str(tmp / "f/%05d.png")], check=True)
+    subprocess.run([str(tool), str(tmp / "f"), str(tmp / "m")], check=True)
+    out = ROOT / "public/wrong-reel" / name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    # 가장자리에 밝은 벽 색이 남지 않게 마스크를 한 겹 깎고 살짝 흐린다
+    subprocess.run(q + ["-start_number", "1", "-i", str(tmp / "f/%05d.png"), "-start_number", "1", "-i", str(tmp / "m/%05d.png"),
+                        "-filter_complex", "[1:v]format=gray,erosion,gblur=sigma=1.2[m];[0:v][m]alphamerge",
+                        "-start_number", "1", str(out / "%05d.png")], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"{name}: {out.relative_to(ROOT)}/ {len(list(out.glob('*.png')))}장")
+
+
 def cut(name, ep, segs, total):
     out = ROOT / "public/wrong-reel" / f"{name}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -166,11 +193,16 @@ def cut(name, ep, segs, total):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("cut", "subs"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("cut", "matte", "subs"):
         raise SystemExit(__doc__)
     only = sys.argv[2:]
     tfile = ROOT / "src/WrongReel/timing.json"
     timing = json.loads(tfile.read_text()) if tfile.exists() else {}
+    if sys.argv[1] == "matte":
+        for name in CFG["episodes"]:
+            if not only or name in only:
+                matte(name)
+        return
     if sys.argv[1] == "subs":
         for name, ep in CFG["episodes"].items():
             if not only or name in only:
