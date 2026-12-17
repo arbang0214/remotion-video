@@ -1,0 +1,75 @@
+{
+  "ep1": {
+    "frames": 1132,
+    "duration": 37.733,
+    "marks": {
+      "hold": 27.533,
+      "ending": 29.033,
+      "cards": 32.733,
+      "x": 3.404,
+      "correct": 4.839,
+      "s1": 13.183,
+      "s2": 20.984,
+      "s3": 23.23,
+      "s4": 25.665
+    },
+    "layout": {
+      "left": 64,
+      "problemTop": 236,
+      "verdictTop": 612,
+      "solTop": 740,
+      "solPitch": 86,
+      "pPitch": 88
+    }
+  },
+  "ep2": {
+    "frames": 1125,
+    "duration": 37.5,
+    "marks": {
+      "hold": 27.133,
+      "ending": 28.633,
+      "cards": 32.5,
+      "x": 2.317,
+      "correct": 3.404,
+      "s1": 7.841,
+      "s2": 14.587,
+      "s3": 20.062,
+      "s4": 25.658,
+      "ga0": 4.71,
+      "ga1": 9.493,
+      "na0": 9.543,
+      "na1": 16.326
+    },
+    "layout": {
+      "left": 64,
+      "sheetsTop": 236,
+      "problemTop": 482,
+      "verdictTop": 594,
+      "solTop": 722,
+      "solPitch": 86,
+      "pPitch": 88
+    }
+  },
+  "ep3": {
+    "frames": 1197,
+    "duration": 39.9,
+    "marks": {
+      "hold": 27.7,
+      "ending": 29.2,
+      "cards": 34.9,
+      "x": 2.617,
+      "s1": 17.233,
+      "s2": 18.799,
+      "s3": 22.538,
+      "s4": 25.565
+    },
+    "layout": {
+      "left": 64,
+      "problemTop": 236,
+      "verdictTop": 524,
+      "solTop": 652,
+      "solPitch": 86,
+      "pPitch": 88
+    }
+  }
+}

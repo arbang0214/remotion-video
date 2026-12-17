@@ -21,6 +21,7 @@ import { Thumbnail } from "./Thumbnail";
 import { ListReel, LIST_REEL_FPS, FACE_ZOOM_WARN, faceZoom, listReelDuration } from "./ListReel";
 import { REEL_CALC, REELS, reelId, reelProps } from "./ListReel/episodes";
 import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS } from "./Thumbnail/variants";
+import { WrongReel, WRONG_REEL_FPS, WRONG_REEL_IDS, wrongReelFrames } from "./WrongReel";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 
@@ -50,6 +51,9 @@ export const RemotionRoot: React.FC = () => {
             return { durationInFrames: listReelDuration(props) };
           }}
         />
+      ))}
+      {WRONG_REEL_IDS.map((id) => (
+        <Composition key={id} id={`WrongReel-${id}`} component={WrongReel} durationInFrames={wrongReelFrames(id)} fps={WRONG_REEL_FPS} width={1080} height={1920} defaultProps={{ id }} />
       ))}
       <Composition id="EventReelP9" component={EventReel} durationInFrames={EVENT_REEL_DURATION} fps={30} width={1080} height={1920} />
       <Composition
