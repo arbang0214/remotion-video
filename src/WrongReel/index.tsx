@@ -35,6 +35,14 @@ const WRONG = config.wrong;
 const FPS = config.fps;
 // 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
 const CAM = { x: 70, y: 1078, w: 880, h: 842 };
+// 테이프 양 끝을 찢은 듯한 톱니 모양
+const TAPE_EDGE = (() => {
+  const n = 5;
+  const left = Array.from({ length: n * 2 + 1 }, (_, i) => `${i % 2 ? 14 : 0}px ${100 - (i * 100) / (n * 2)}%`);
+  const right = Array.from({ length: n * 2 + 1 }, (_, i) => `calc(100% - ${i % 2 ? 14 : 0}px) ${(i * 100) / (n * 2)}%`);
+  return `polygon(${[...right, ...left].join(", ")})`;
+})();
+const FRACTION = /\d+\/\d+/;
 const PROFILE = ["KAIST 학·석·박사", "이강준T"];
 
 const CUTE_FACE = "Cafe24Ssurround";
@@ -65,27 +73,36 @@ const loadFont = () => {
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
 
-/** `*맞는 값*` 은 강조색, `~틀린 값~` 은 빨강 */
-const Rich: React.FC<{ text: string }> = ({ text }) => (
+/** 분수: 분자·분모를 위아래로 */
+const Frac: React.FC<{ n: string; d: string }> = ({ n, d }) => (
+  <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", fontSize: "var(--frac, 0.56em)", lineHeight: 1, margin: "0 0.12em", position: "relative", top: "-0.06em" }}>
+    <span>{n}</span>
+    <span style={{ alignSelf: "stretch", height: "0.11em", borderRadius: "0.06em", background: "currentColor", margin: "0.07em -0.06em 0.09em" }} />
+    <span>{d}</span>
+  </span>
+);
+
+/** 글자 조각: `3/4` 는 세로 분수로, 화살표(→)는 글씨체에 없어서 직접 그린다 */
+const plain = (text: string) =>
+  text.split(/(\d+\/\d+|→)/).map((t, k) => {
+    if (t === "→") {
+      return (
+        <svg key={k} width="0.9em" height="0.7em" viewBox="0 0 90 70" style={{ display: "inline-block", verticalAlign: "-0.02em" }}>
+          <path d="M8 35h70M52 10l28 25-28 25" fill="none" stroke="currentColor" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    }
+    const m = /^(\d+)\/(\d+)$/.exec(t);
+    return m ? <Frac key={k} n={m[1]} d={m[2]} /> : <React.Fragment key={k}>{t}</React.Fragment>;
+  });
+
+/** `*맞는 값*` 은 강조색, `~틀린 값~` 은 빨강. mono 면 색 없이(흐린 줄) */
+const Rich: React.FC<{ text: string; mono?: boolean }> = ({ text, mono }) => (
   <>
     {text.split(/(\*[^*]+\*|~[^~]+~)/).map((part, i) => {
-      if (part.startsWith("*")) return <span key={i} style={{ color: ACCENT }}>{part.slice(1, -1)}</span>;
-      if (part.startsWith("~")) return <span key={i} style={{ color: WRONG }}>{part.slice(1, -1)}</span>;
-      // 화살표는 글씨체에 없어서 직접 그린다
-      return (
-        <React.Fragment key={i}>
-          {part.split("→").map((t, k) => (
-            <React.Fragment key={k}>
-              {k > 0 ? (
-                <svg width="0.9em" height="0.7em" viewBox="0 0 90 70" style={{ display: "inline-block", verticalAlign: "-0.02em" }}>
-                  <path d="M8 35h70M52 10l28 25-28 25" fill="none" stroke="currentColor" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : null}
-              {t}
-            </React.Fragment>
-          ))}
-        </React.Fragment>
-      );
+      if (part.startsWith("*")) return <span key={i} style={mono ? undefined : { color: ACCENT }}>{plain(part.slice(1, -1))}</span>;
+      if (part.startsWith("~")) return <span key={i} style={mono ? undefined : { color: WRONG }}>{plain(part.slice(1, -1))}</span>;
+      return <React.Fragment key={i}>{plain(part)}</React.Fragment>;
     })}
   </>
 );
@@ -168,7 +185,7 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
 };
 
 // 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
-const BIG = { left: 64, width: 952, top: 232, height: 860, maxFont: 190, lh: 1.16 };
+const BIG = { left: 64, width: 820, top: 232, height: 860, maxFont: 160, lh: 1.2 };
 const SMALL = { top: 236, height: 336 };
 
 export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
@@ -227,13 +244,15 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       <div ref={measure} style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", fontFamily: CUTE, fontSize: 100, whiteSpace: "nowrap" }}>
         {ep.problem.map((t, i) => (
           <span key={i} style={{ display: "inline-block" }}>
-            {t}
+            <Rich text={t} />
           </span>
         ))}
       </div>
 
-      {/* 시리즈 제목: 글씨만, 작게 고정 */}
-      <div style={{ position: "absolute", left: BIG.left, top: 138, fontFamily: CUTE, fontSize: 44, lineHeight: 1.2, color: "rgba(255,255,255,.72)", whiteSpace: "nowrap" }}>{config.strip}</div>
+      {/* 시리즈 제목: 마스킹 테이프를 붙인 느낌 */}
+      <div style={{ position: "absolute", left: 40, top: 116, transform: "rotate(-2.2deg)", transformOrigin: "left center", filter: "drop-shadow(0 5px 8px rgba(0,0,0,.5))" }}>
+        <div style={{ padding: "13px 44px 11px", background: `repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, rgba(255,255,255,0) 3px 9px), linear-gradient(180deg, #EDB73A, ${ACCENT})`, clipPath: TAPE_EDGE, fontFamily: CUTE, fontSize: 46, lineHeight: 1.2, color: "#1B1710", whiteSpace: "nowrap" }}>{config.strip}</div>
+      </div>
 
       {/* 문제 + 판정 */}
       <div style={{ opacity: stackOut }}>
@@ -241,7 +260,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: dim, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
           {ep.problem.map((t, i) => (
             <div key={i} style={{ fontSize: sizes[i], lineHeight: BIG.lh, height: sizes[i] * BIG.lh, ...rise(frame, i * 4, 10, 40) }}>
-              {t}
+              <Rich text={t} />
             </div>
           ))}
         </div>
@@ -269,6 +288,21 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
           }}
         />
       ) : null}
+
+      {/* 분수가 든 풀이 줄: 모션 자막 도구는 세로 분수를 못 써서 여기서 같은 손글씨로 그린다(닦아내듯 등장 → 흐리게 → 다시 진하게) */}
+      {ep.solution.map((t, i) => {
+        if (!FRACTION.test(t)) return null;
+        const at = f(`s${i + 1}`);
+        if (frame < at || frame >= fEnding) return null;
+        const next = i + 1 < nSol ? f(`s${i + 2}`) : Infinity;
+        const dimmed = frame >= next && frame < fLast;
+        const wipe = interpolate(frame, [at, at + 14], [100, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+        return (
+          <div key={i} style={{ position: "absolute", left: layout.left, top: layout.solTop + layout.solPitch * i + 6, height: 170, lineHeight: "170px", fontFamily: HAND, fontSize: 84, letterSpacing: "-0.02em", color: dimmed ? "#6F6F6F" : "#fff", whiteSpace: "pre", clipPath: `inset(-10% ${wipe}% -10% 0)`, ["--frac" as string]: "0.86em" }}>
+            <Rich text={t} mono={dimmed} />
+          </div>
+        );
+      })}
 
       {/* 엔딩 질문 */}
       {endingOn ? (

@@ -91,6 +91,8 @@ def subs(name, ep, marks):
     last, end = ts[-1], marks["ending"]
     lines = []
     for i, text in enumerate(ep["solution"]):
+        if re.search(r"\d+/\d+", text):  # 분수가 든 줄은 바탕 영상(Remotion)이 세로 분수로 그린다
+            continue
         cy = lay["solTop"] + S_PITCH * (i + 0.5)
         plain = text.replace("*", "").replace("~", "")
 
