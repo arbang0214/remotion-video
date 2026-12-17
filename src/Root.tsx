@@ -1,4 +1,5 @@
 import "./index.css";
+import { Fragment } from "react";
 import { Composition, Still } from "remotion";
 import { BreakGameIntro, INTRO_DURATION } from "./BreakGameIntro";
 import { ClassIntro, ClassIntroShorts, CLASS_INTRO_DURATION } from "./ClassIntro";
@@ -53,7 +54,11 @@ export const RemotionRoot: React.FC = () => {
         />
       ))}
       {WRONG_REEL_IDS.map((id) => (
-        <Composition key={id} id={`WrongReel-${id}`} component={WrongReel} durationInFrames={wrongReelFrames(id)} fps={WRONG_REEL_FPS} width={1080} height={1920} defaultProps={{ id }} />
+        <Fragment key={id}>
+          <Composition id={`WrongReel-${id}`} component={WrongReel} durationInFrames={wrongReelFrames(id)} fps={WRONG_REEL_FPS} width={1080} height={1920} defaultProps={{ id }} />
+          {/* 유튜브 쇼츠용: 엔딩·끝 카드 문구만 다름 */}
+          <Composition id={`WrongReel-${id}-yt`} component={WrongReel} durationInFrames={wrongReelFrames(id)} fps={WRONG_REEL_FPS} width={1080} height={1920} defaultProps={{ id, yt: true }} />
+        </Fragment>
       ))}
       <Composition id="EventReelP9" component={EventReel} durationInFrames={EVENT_REEL_DURATION} fps={30} width={1080} height={1920} />
       <Composition

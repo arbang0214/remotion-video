@@ -16,6 +16,7 @@ segments:
 hold 바로 다음 part 의 시작은 marks.ending.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -96,7 +97,8 @@ def subs(name, ep, marks):
     """풀이 줄을 모션 자막 도구(caption-motion-seqc) 자막 파일로 내보내고 바탕 영상 위에 얹는다.
     줄마다: 등장(33 닦아내기, 진하게) → 다음 줄이 나오면 흐리게 → 마지막 줄이 나오면 다시 진하게 → 엔딩에서 사라짐."""
     lay = layout(ep)
-    base = ROOT / "out/wrong-reel" / f"{name}-base.mp4"
+    suf = os.environ.get("WRONG_SUFFIX", "")  # 유튜브용은 WRONG_SUFFIX=-yt (바탕 <편>-yt-base.mp4 → <편>-yt.mp4)
+    base = ROOT / "out/wrong-reel" / f"{name}{suf}-base.mp4"
     ts = [marks[f"s{i + 1}"] for i in range(len(ep["solution"]))]
     last, end = ts[-1], marks["ending"]
     lines = []
@@ -127,12 +129,12 @@ def subs(name, ep, marks):
            "style": {"font": HAND, "weight": 400, "size": lay["solSize"], "color": "#FFFFFF", "accent": ep.get("accent", CFG["accent"]),
                      "neg": CFG["wrong"], "shadow": "none"},
            "lines": lines}
-    j = TOOL / "my" / f"wrong_{name}.json"
+    j = TOOL / "my" / f"wrong_{name}{suf}.json"
     j.write_text(json.dumps(doc, ensure_ascii=False, indent=1))
-    subprocess.run(["node", "scripts/subs.cjs", f"my/wrong_{name}.json"], cwd=TOOL, check=True)
-    out = ROOT / "out/wrong-reel" / f"{name}.mp4"
-    subprocess.run(["cp", str(TOOL / "out" / f"wrong_{name}.mp4"), str(out)], check=True)
-    print(f"{name}: {out.relative_to(ROOT)}")
+    subprocess.run(["node", "scripts/subs.cjs", f"my/wrong_{name}{suf}.json"], cwd=TOOL, check=True)
+    out = ROOT / "out/wrong-reel" / f"{name}{suf}.mp4"
+    subprocess.run(["cp", str(TOOL / "out" / f"wrong_{name}{suf}.mp4"), str(out)], check=True)
+    print(f"{name}{suf}: {out.relative_to(ROOT)}")
 
 
 def matte(name):

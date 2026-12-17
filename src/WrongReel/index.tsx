@@ -223,7 +223,8 @@ const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks; count?: n
   );
 };
 
-const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
+type CtaKind = "follow" | "save" | "share" | "like" | "subscribe";
+const CtaIcon: React.FC<{ kind: CtaKind }> = ({ kind }) => {
   const s = { fill: "none", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round", style: { stroke: ACCENT } } as const;
   return (
     <svg width={110} height={110} viewBox="0 0 100 100">
@@ -235,6 +236,16 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
         </>
       ) : kind === "save" ? (
         <path d="M26 14h48v74L50 68 26 88z" {...s} />
+      ) : kind === "like" ? (
+        <>
+          <path d="M14 46h16v40H14z" {...s} />
+          <path d="M30 48c10-6 16-16 18-32 10 0 14 8 10 26h22c6 0 9 5 7 11l-8 26c-1 4-5 7-9 7H30" {...s} />
+        </>
+      ) : kind === "subscribe" ? (
+        <>
+          <path d="M22 70c8-8 8-16 8-28 0-12 8-22 20-22s20 10 20 22c0 12 0 20 8 28z" {...s} />
+          <path d="M42 82c2 5 14 5 16 0M50 12v8" {...s} />
+        </>
       ) : (
         <path d="M88 12L12 44l30 12 12 30zM42 56l46-44" {...s} />
       )}
@@ -389,7 +400,8 @@ const SMALL = { left: 64, width: 952, top: 228, maxFont: 68, verdictTop: 480 };
 /** 손글씨(은하수)는 획이 얇아서 같은 색 외곽선으로 굵게 */
 const thick = (size: number, k = 0.034): React.CSSProperties => ({ WebkitTextStroke: `${(size * k).toFixed(2)}px currentColor`, paintOrder: "stroke fill" });
 
-export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
+/** yt: 유튜브 쇼츠용(엔딩 "정답은 댓글에", 끝 카드 좋아요·공유·구독) */
+export const WrongReel: React.FC<{ id: WrongReelId; yt?: boolean }> = ({ id, yt }) => {
   const frame = useCurrentFrame();
   const ep = EPISODES[id];
   const { marks, layout, frames: total } = TIMING[id];
@@ -446,11 +458,17 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const center: React.CSSProperties = { position: "absolute", left: 0, width: 1080, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap", textAlign: "center" };
   const endingOn = frame >= fEnding - 2 && frame < fCards;
   const ctaOn = frame >= fCta;
-  const CTA: { kind: "follow" | "save" | "share"; label: string; why: string }[] = [
-    { kind: "save", label: "저장", why: "다시 보고 싶다면" },
-    { kind: "share", label: "공유", why: "친구와 함께 보고 싶다면" },
-    { kind: "follow", label: "팔로우", why: "다음 편이 궁금하면" },
-  ];
+  const CTA: { kind: CtaKind; label: string; why: string }[] = yt
+    ? [
+        { kind: "like", label: "좋아요", why: "도움이 됐다면" },
+        { kind: "share", label: "공유", why: "친구와 함께 보고 싶다면" },
+        { kind: "subscribe", label: "구독", why: "다음 편이 궁금하면" },
+      ]
+    : [
+        { kind: "save", label: "저장", why: "다시 보고 싶다면" },
+        { kind: "share", label: "공유", why: "친구와 함께 보고 싶다면" },
+        { kind: "follow", label: "팔로우", why: "다음 편이 궁금하면" },
+      ];
   // "아닙니다" 엑스표: 선생님을 확 키웠다가(살짝 넘쳤다 자리잡음) 팔을 내릴 때 되돌린다
   const punchZ = interpolate(frame, [fX - 3, fX + 3, fX + 8, fX + 22, fX + 32], [0, 0.92, 0.72, 0.72, 0], { ...clamp, easing: Easing.out(Easing.quad) });
   const punch = Math.min(1, punchZ / 0.72);
@@ -550,7 +568,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
           ))}
           {/* 손글씨 메모: 정답은 캡션에 */}
           <div style={{ marginTop: 34, fontFamily: HAND, fontSize: 88, ...thick(88), lineHeight: 1.2, color: ACCENT, transform: "rotate(-3deg)", ...pop(frame, fEnding + 4 + ep.ending.length * 5 + 8, 10) }}>
-            <div style={{ transform: "rotate(-3deg)" }}>정답은 캡션에!</div>
+            <div style={{ transform: "rotate(-3deg)" }}>{yt ? "정답은 댓글에!" : "정답은 캡션에!"}</div>
           </div>
         </div>
       ) : null}
