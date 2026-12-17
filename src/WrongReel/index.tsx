@@ -75,7 +75,7 @@ const ease = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 /** 분수: 분자·분모를 위아래로 */
 const Frac: React.FC<{ n: string; d: string }> = ({ n, d }) => (
-  <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", fontSize: "var(--frac, 0.56em)", lineHeight: 1, margin: "0 0.12em", position: "relative", top: "-0.06em" }}>
+  <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", fontSize: "var(--frac, 0.68em)", lineHeight: 1, margin: "0 0.12em", position: "relative", top: "-0.06em" }}>
     <span>{n}</span>
     <span style={{ alignSelf: "stretch", height: "0.11em", borderRadius: "0.06em", background: "currentColor", margin: "0.07em -0.06em 0.09em" }} />
     <span>{d}</span>
@@ -214,7 +214,9 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
   // 줄마다 글자 크기: 100px 로 잰 폭을 가로 폭에 맞춤(너무 짧은 줄은 maxFont 까지만)
   const sizes = (widths ?? ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
-  const bigH = sizes.reduce((a, x) => a + x * BIG.lh, 0);
+  // 분수가 든 줄은 분수 높이만큼 줄 높이를 늘린다
+  const lhs = ep.problem.map((t) => (FRACTION.test(t) ? 1.56 : BIG.lh));
+  const bigH = sizes.reduce((a, x, i) => a + x * lhs[i], 0);
   const bigTop = BIG.top + Math.max(0, (BIG.height - bigH) / 2);
   const smallScale = SMALL.height / bigH;
   const shrink = interpolate(frame, [fX, fX + 14], [0, 1], { ...clamp, easing: Easing.bezier(0.5, 0, 0.2, 1) });
@@ -259,7 +261,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         {ep.sheets && layout.sheetsTop !== undefined ? <Sheets sheets={ep.sheets} top={layout.sheetsTop} left={layout.left} frame={frame} marks={marks} /> : null}
         <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: dim, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
           {ep.problem.map((t, i) => (
-            <div key={i} style={{ fontSize: sizes[i], lineHeight: BIG.lh, height: sizes[i] * BIG.lh, ...rise(frame, i * 4, 10, 40) }}>
+            <div key={i} style={{ fontSize: sizes[i], lineHeight: lhs[i], height: sizes[i] * lhs[i], ...rise(frame, i * 4, 10, 40) }}>
               <Rich text={t} />
             </div>
           ))}
@@ -298,7 +300,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         const dimmed = frame >= next && frame < fLast;
         const wipe = interpolate(frame, [at, at + 14], [100, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
         return (
-          <div key={i} style={{ position: "absolute", left: layout.left, top: layout.solTop + layout.solPitch * i + 6, height: 170, lineHeight: "170px", fontFamily: HAND, fontSize: 84, letterSpacing: "-0.02em", color: dimmed ? "#6F6F6F" : "#fff", whiteSpace: "pre", clipPath: `inset(-10% ${wipe}% -10% 0)`, ["--frac" as string]: "0.86em" }}>
+          <div key={i} style={{ position: "absolute", left: layout.left, top: layout.solTop + layout.solPitch * i + 6, height: 170, lineHeight: "170px", fontFamily: HAND, fontSize: 84, letterSpacing: "-0.02em", color: dimmed ? "#6F6F6F" : "#fff", whiteSpace: "pre", clipPath: `inset(-10% ${wipe}% -10% 0)`, ["--frac" as string]: "0.92em" }}>
             <Rich text={t} mono={dimmed} />
           </div>
         );
