@@ -7,6 +7,7 @@
   "wrong": "#E5484D",
   "strip": "초5 · 우리 아이 여기서 틀려요",
   "bgm": {"file": "wrong-reel/bgm/carefree.mp3", "volume": 0.16, "endVolume": 0.36, "credit": "Carefree — Kevin MacLeod (incompetech.com), CC BY 4.0"},
+  "grade": "bilateral=sigmaS=4:sigmaR=0.05,eq=gamma=1.2:saturation=0.9:contrast=0.98,colorbalance=rm=-0.025:bm=0.02:rh=0.015:gh=0.01:bh=0.02",
   "hold": 1.5,
   "cards": [0, 3.0],
   "episodes": {

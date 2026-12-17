@@ -142,9 +142,9 @@ def matte(name):
     out = ROOT / "public/wrong-reel" / name
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    # 가장자리에 밝은 벽 색이 남지 않게 마스크를 한 겹 깎고 살짝 흐린다
+    # 얼굴 톤 보정(grade: 조금 밝게·덜 붉게·피부결 정돈)을 입히고, 가장자리에 밝은 벽 색이 남지 않게 마스크를 한 겹 깎고 살짝 흐린다
     subprocess.run(q + ["-start_number", "1", "-i", str(tmp / "f/%05d.png"), "-start_number", "1", "-i", str(tmp / "m/%05d.png"),
-                        "-filter_complex", "[1:v]format=gray,erosion,gblur=sigma=1.2[m];[0:v][m]alphamerge",
+                        "-filter_complex", f"[0:v]{CFG.get('grade') or 'null'}[c];[1:v]format=gray,erosion,gblur=sigma=1.2[m];[c][m]alphamerge",
                         "-start_number", "1", str(out / "%05d.png")], check=True)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"{name}: {out.relative_to(ROOT)}/ {len(list(out.glob('*.png')))}장")
