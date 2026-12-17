@@ -240,10 +240,10 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const endingOn = frame >= fEnding - 2 && frame < fCards;
   const cardsOn = frame >= fCards && frame < fCta;
   const ctaOn = frame >= fCta;
-  const CTA: { kind: "follow" | "save" | "share"; label: string }[] = [
-    { kind: "save", label: "저장" },
-    { kind: "share", label: "공유" },
-    { kind: "follow", label: "팔로우" },
+  const CTA: { kind: "follow" | "save" | "share"; label: string; why: string }[] = [
+    { kind: "save", label: "저장", why: "다시 보고 싶다면" },
+    { kind: "share", label: "공유", why: "친구와 함께 보고 싶다면" },
+    { kind: "follow", label: "팔로우", why: "다른 시리즈도 계속 보고 싶다면" },
   ];
   const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%), linear-gradient(to bottom, #000 86%, transparent 100%)";
 
@@ -343,20 +343,20 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         </div>
       ) : null}
 
-      {/* 끝 카드 2: 저장·공유·팔로우 */}
+      {/* 끝 카드 2: 저장·공유·팔로우를 이유와 함께 한 줄씩 */}
       {ctaOn ? (
-        <div style={{ ...center, top: 400, gap: 64 }}>
-          <div style={{ fontSize: 80, lineHeight: 1.2, ...rise(frame, fCta, 8) }}>도움이 됐다면</div>
-          <div style={{ display: "flex", gap: 46 }}>
-            {CTA.map((c, i) => (
-              <div key={c.kind} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, ...pop(frame, fCta + 6 + i * 6, 10) }}>
-                <div style={{ width: 230, height: 230, borderRadius: 115, border: "5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <CtaIcon kind={c.kind} />
-                </div>
-                <div style={{ fontSize: 58, lineHeight: 1.1 }}>{c.label}</div>
+        <div style={{ position: "absolute", left: 120, top: 330, display: "flex", flexDirection: "column", gap: 46, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
+          {CTA.map((c, i) => (
+            <div key={c.kind} style={{ display: "flex", alignItems: "center", gap: 36, transformOrigin: "left center", ...pop(frame, fCta + i * 7, 10) }}>
+              <div style={{ width: 170, height: 170, borderRadius: 85, border: "5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <CtaIcon kind={c.kind} />
               </div>
-            ))}
-          </div>
+              <div>
+                <div style={{ fontSize: 44, lineHeight: 1.25, color: "rgba(255,255,255,.82)" }}>{c.why}</div>
+                <div style={{ fontSize: 92, lineHeight: 1.15, color: ACCENT }}>{c.label}</div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : null}
 
