@@ -2,7 +2,7 @@
 // 여기서 그리는 것: 검정 배경, 상단 띠, 좌측 하단 선생님 영상, 문제 줄, 판정(취소선 → 맞는 값), 시험지 아이콘, 엔딩 질문, 끝 카드.
 // 풀이 줄(손글씨 모션 자막)은 이 영상 위에 scripts/wrong_reel.py subs 가 얹는다(자리는 timing.json 의 layout.solTop).
 import React, { useEffect, useRef, useState } from "react";
-import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Sequence } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Sequence, spring } from "remotion";
 import config from "../../data/wrong-reel.json";
 import timingJson from "./timing.json";
 
@@ -24,6 +24,7 @@ type Episode = {
   ending: string[];
   sheets?: Sheet[];
   /** 풀이 줄 안의 틀린 값(~1.5~)에 긋는 취소선. 자리는 모션 자막을 얹은 결과에서 잰 값(px) */
+  figure?: { base: number; wrong: number; right: number };
   solStrike?: { x0: number; x1: number; y: number; at: string; delay: number };
 };
 const TIMING = timingJson as unknown as Record<string, Timing>;
@@ -241,6 +242,79 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
 };
 
 // 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
+/** 키 캐릭터(3편): 눈금자 옆에 선 아이. cm 에 따라 몸통이 늘어난다. mood: 평소/놀람/뿌듯 */
+const FIG = { cx: 770, base: 1070, pxPerCm: 2.05, rulerX: 905 };
+const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "happy"; labelColor: string; wobble: number }> = ({ cm, max, mood, labelColor, wobble }) => {
+  const H = cm * FIG.pxPerCm;
+  const W = 220;
+  const skin = "#F7D3B2";
+  const torsoTop = 92;
+  const legTop = H - 84;
+  const rulerH = 225 * FIG.pxPerCm;
+  return (
+    <>
+      {/* 눈금자 */}
+      <svg width={120} height={rulerH + 10} viewBox={`0 0 120 ${rulerH + 10}`} style={{ position: "absolute", left: FIG.rulerX, top: FIG.base - rulerH - 5, overflow: "visible" }}>
+        <path d={`M4 5V${rulerH + 5}`} stroke="rgba(255,255,255,.5)" strokeWidth={4} strokeLinecap="round" />
+        {Array.from({ length: 23 }).map((_, k) => {
+          const y = rulerH + 5 - k * 10 * FIG.pxPerCm;
+          const major = k % 5 === 0;
+          return (
+            <g key={k}>
+              <path d={`M4 ${y}h${major ? 22 : 12}`} stroke={`rgba(255,255,255,${major ? 0.6 : 0.32})`} strokeWidth={major ? 4 : 3} strokeLinecap="round" />
+              {major && k > 0 ? (
+                <text x={34} y={y + 9} fontFamily={HAND} fontSize={26} fill="rgba(255,255,255,.45)">
+                  {k * 10}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+      {/* 머리 높이 선 + 키 손글씨 */}
+      <div style={{ position: "absolute", left: FIG.cx - 70, top: FIG.base - H - 3, width: FIG.rulerX - FIG.cx + 74, height: 0, borderTop: `5px dashed ${labelColor}`, opacity: 0.9 }} />
+      <div style={{ position: "absolute", right: 36, top: FIG.base - H - 76, fontFamily: HAND, fontSize: 62, lineHeight: 1, color: labelColor, whiteSpace: "nowrap", transformOrigin: "right bottom", transform: "rotate(-3deg)", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
+        {Math.round(Math.min(cm, max))}cm{mood === "shock" ? "?!" : ""}
+      </div>
+      {/* 아이 */}
+      <svg width={W} height={H + 12} viewBox={`0 0 ${W} ${H + 12}`} style={{ position: "absolute", left: FIG.cx - W / 2, top: FIG.base - H, overflow: "visible", transformOrigin: "50% 100%", transform: `rotate(${wobble}deg)` }}>
+        <ellipse cx={110} cy={H + 4} rx={74} ry={9} fill="rgba(255,255,255,.10)" />
+        {/* 다리·신발 */}
+        <rect x={80} y={legTop} width={24} height={76} rx={11} fill={skin} />
+        <rect x={116} y={legTop} width={24} height={76} rx={11} fill={skin} />
+        <rect x={68} y={H - 20} width={40} height={22} rx={11} fill="#F2F2F2" />
+        <rect x={112} y={H - 20} width={40} height={22} rx={11} fill="#F2F2F2" />
+        {/* 팔 */}
+        <path d={mood === "shock" ? `M70 ${torsoTop + 26}L30 ${torsoTop - 14}` : `M70 ${torsoTop + 26}L40 ${torsoTop + 88}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
+        <path d={mood === "shock" ? `M150 ${torsoTop + 26}L190 ${torsoTop - 14}` : mood === "happy" ? `M150 ${torsoTop + 26}L188 ${torsoTop - 6}` : `M150 ${torsoTop + 26}L180 ${torsoTop + 88}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
+        {/* 바지·윗옷(늘어나는 부분) */}
+        <rect x={68} y={legTop - 40} width={84} height={62} rx={20} fill="#46557A" />
+        <rect x={62} y={torsoTop} width={96} height={Math.max(40, legTop - 22 - torsoTop)} rx={30} style={{ fill: ACCENT }} />
+        {/* 머리 */}
+        <circle cx={110} cy={52} r={50} fill={skin} />
+        <path d="M60 50C58 14 92 -2 116 2c30 4 46 26 44 50-14-6-22-16-28-28-12 14-40 24-72 26z" fill="#2A2422" />
+        <circle cx={78} cy={66} r={9} fill="#F4A9A0" opacity={0.7} />
+        <circle cx={142} cy={66} r={9} fill="#F4A9A0" opacity={0.7} />
+        {mood === "shock" ? (
+          <>
+            <circle cx={92} cy={54} r={8} fill="#fff" stroke="#2A2422" strokeWidth={3} />
+            <circle cx={128} cy={54} r={8} fill="#fff" stroke="#2A2422" strokeWidth={3} />
+            <circle cx={92} cy={54} r={3} fill="#2A2422" />
+            <circle cx={128} cy={54} r={3} fill="#2A2422" />
+            <ellipse cx={110} cy={80} rx={8} ry={11} fill="#7A2E2E" />
+          </>
+        ) : (
+          <>
+            <circle cx={92} cy={56} r={5.5} fill="#2A2422" />
+            <circle cx={128} cy={56} r={5.5} fill="#2A2422" />
+            <path d={mood === "happy" ? "M94 74q16 18 32 0z" : "M98 76q12 10 24 0"} fill={mood === "happy" ? "#7A2E2E" : "none"} stroke="#2A2422" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        )}
+      </svg>
+    </>
+  );
+};
+
 const BIG = { left: 64, width: 820, top: 232, height: 860, maxFont: 160, lh: 1.2 };
 const SMALL = { left: 64, width: 952, top: 232, maxFont: 56, verdictTop: 400 };
 
@@ -273,7 +347,8 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const small = ep.problemSmall ?? ep.problem;
   const bigW = (widths ?? []).slice(0, ep.problem.length);
   const smallW = (widths ?? []).slice(ep.problem.length);
-  const sizes = (bigW.length ? bigW : ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
+  const bigWidth = ep.figure ? 620 : BIG.width; // 캐릭터가 오른쪽에 서는 편은 글을 좁게
+  const sizes = (bigW.length ? bigW : ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * bigWidth) / Math.max(w, 1)));
   // 작은 문제 글: 두 줄을 같은 크기로, 가장 긴 줄이 가로 폭에 맞게
   const smallSize = Math.min(SMALL.maxFont, (100 * SMALL.width) / Math.max(1, ...smallW));
   const smallLh = small.map((t) => (FRACTION.test(t) ? 1.56 : 1.3));
@@ -425,6 +500,27 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
           ))}
         </div>
       ) : null}
+
+      {/* 키 캐릭터: 처음 키 → 틀린 계산대로면 쭉 늘어남 → 원래대로 → 맞는 키 */}
+      {ep.figure && frame < fEnding + 8
+        ? (() => {
+            const fg = ep.figure;
+            const fTall = marks.tall !== undefined ? f("tall") : fX + 60;
+            const fBack = marks.back !== undefined ? f("back") : fTall + 60;
+            const fRight = f("s3") + 8;
+            const up = spring({ frame: frame - fTall, fps: FPS, config: { damping: 7, stiffness: 120, mass: 0.9 } });
+            const down = interpolate(frame, [fBack, fBack + 12], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+            const grow = spring({ frame: frame - fRight, fps: FPS, config: { damping: 9, stiffness: 140 } });
+            const cm = fg.base + (fg.wrong - fg.base) * (frame < fBack ? up : 1 - down) + (fg.right - fg.base) * grow;
+            const tall = frame >= fTall && frame < fBack + 6;
+            const wob = tall ? Math.sin((frame - fTall) * 0.5) * 2.2 * interpolate(frame, [fTall, fTall + 30], [1, 0.35], clamp) : 0;
+            return (
+              <div style={{ position: "absolute", inset: 0, opacity: Math.min(interpolate(frame, [8, 18], [0, 1], clamp), interpolate(frame, [fEnding - 4, fEnding + 6], [1, 0], clamp)) }}>
+                <Figure cm={cm} max={fg.wrong} mood={tall ? "shock" : frame >= fRight ? "happy" : "normal"} labelColor={tall ? WRONG : frame >= fRight ? ACCENT : "#fff"} wobble={wob} />
+              </div>
+            );
+          })()
+        : null}
 
       {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
       <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
