@@ -68,13 +68,13 @@ def plan(ep):
 
 
 # 화면 배치(px, 1080x1920). Remotion(src/WrongReel)과 모션 자막 파일이 같이 쓴다.
-# 문제 글은 첫 컷에 크게 나왔다가 판정부터 왼쪽 위(SMALL_TOP 부터 SMALL_H 높이)로 작게 올라가고, 그 아래에 풀이 줄이 쌓인다.
-LEFT, SMALL_TOP, SMALL_H = 64, 236, 336
-S_GAP, S_PITCH, S_SIZE = 40, 100, 84
+# 문제 글은 첫 컷에 크게 나왔다가 판정부터 맨 위 2줄로 작아지고, 그 아래 판정 줄, 그 아래(SOL_TOP)에 풀이 줄이 쌓인다.
+LEFT, SOL_TOP = 64, 566
+S_PITCH, S_SIZE = 100, 84
 
 
 def layout(ep):
-    return {"left": LEFT, "solTop": SMALL_TOP + SMALL_H + S_GAP, "solPitch": S_PITCH}
+    return {"left": LEFT, "solTop": SOL_TOP, "solPitch": S_PITCH}
 
 
 TOOL = Path("/Users/kk/dev/remotion-video/source/caption_motion/caption-motion-seqc")
@@ -189,6 +189,11 @@ def main():
     only = sys.argv[2:]
     tfile = ROOT / "src/WrongReel/timing.json"
     timing = json.loads(tfile.read_text()) if tfile.exists() else {}
+    for name, ep in CFG["episodes"].items():  # 배치 값은 언제나 최신으로
+        if name in timing:
+            timing[name]["layout"] = layout(ep)
+    if timing:
+        tfile.write_text(json.dumps(timing, ensure_ascii=False, indent=2) + "\n")
     if sys.argv[1] == "matte":
         for name in CFG["episodes"]:
             if not only or name in only:

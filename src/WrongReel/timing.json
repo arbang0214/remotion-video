@@ -15,11 +15,8 @@
     },
     "layout": {
       "left": 64,
-      "problemTop": 236,
-      "verdictTop": 612,
-      "solTop": 740,
-      "solPitch": 86,
-      "pPitch": 88
+      "solTop": 566,
+      "solPitch": 100
     }
   },
   "ep2": {
@@ -42,12 +39,8 @@
     },
     "layout": {
       "left": 64,
-      "sheetsTop": 236,
-      "problemTop": 482,
-      "verdictTop": 594,
-      "solTop": 722,
-      "solPitch": 86,
-      "pPitch": 88
+      "solTop": 566,
+      "solPitch": 100
     }
   },
   "ep3": {
@@ -65,11 +58,8 @@
     },
     "layout": {
       "left": 64,
-      "problemTop": 236,
-      "verdictTop": 524,
-      "solTop": 652,
-      "solPitch": 86,
-      "pPitch": 88
+      "solTop": 566,
+      "solPitch": 100
     }
   }
 }

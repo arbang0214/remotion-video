@@ -16,6 +16,8 @@ type Timing = { frames: number; duration: number; marks: Marks; layout: Layout }
 type Sheet = { n: number; label: string; name: string };
 type Episode = {
   problem: string[];
+  /** 판정부터 맨 위에 작게 붙는 2줄짜리 문제 글 */
+  problemSmall?: string[];
   verdict: { wrong: string; right: string | null };
   solution: string[];
   ending: string[];
@@ -186,7 +188,7 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
 
 // 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
 const BIG = { left: 64, width: 820, top: 232, height: 860, maxFont: 160, lh: 1.2 };
-const SMALL = { top: 236, height: 336 };
+const SMALL = { left: 64, width: 952, top: 232, maxFont: 56, verdictTop: 400 };
 
 export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const frame = useCurrentFrame();
@@ -213,21 +215,26 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const fX = f("x");
 
   // 줄마다 글자 크기: 100px 로 잰 폭을 가로 폭에 맞춤(너무 짧은 줄은 maxFont 까지만)
-  const sizes = (widths ?? ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
+  const small = ep.problemSmall ?? ep.problem;
+  const bigW = (widths ?? []).slice(0, ep.problem.length);
+  const smallW = (widths ?? []).slice(ep.problem.length);
+  const sizes = (bigW.length ? bigW : ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
+  // 작은 문제 글: 두 줄을 같은 크기로, 가장 긴 줄이 가로 폭에 맞게
+  const smallSize = Math.min(SMALL.maxFont, (100 * SMALL.width) / Math.max(1, ...smallW));
   // 분수가 든 줄은 분수 높이만큼 줄 높이를 늘린다
   const lhs = ep.problem.map((t) => (FRACTION.test(t) ? 1.56 : BIG.lh));
   const bigH = sizes.reduce((a, x, i) => a + x * lhs[i], 0);
   const bigTop = BIG.top + Math.max(0, (BIG.height - bigH) / 2);
-  const smallScale = SMALL.height / bigH;
+  const smallScale = 0.55;
   const shrink = interpolate(frame, [fX, fX + 14], [0, 1], { ...clamp, easing: Easing.bezier(0.5, 0, 0.2, 1) });
   const pScale = 1 + (smallScale - 1) * shrink;
   const pTop = bigTop + (SMALL.top - bigTop) * shrink;
+  const bigOut = interpolate(frame, [fX, fX + 8], [1, 0], clamp);
 
   // 문제·판정: 풀이가 쌓이는 동안은 흐리게, 마지막 풀이 줄이 나오면 다시 진하게, 엔딩에서 사라짐
   const dim = Math.min(interpolate(frame, [fS1 - 3, fS1 + 6], [1, 0.5], clamp) + interpolate(frame, [fLast - 1, fLast + 7], [0, 0.5], clamp), 1);
   const stackOut = interpolate(frame, [fEnding - 2, fEnding + 6], [1, 0], clamp);
-  const strike = interpolate(frame, [fX + 16, fX + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const verdictLeft = BIG.left + BIG.width * smallScale + 60;
+  const strike = interpolate(frame, [fX + 18, fX + 26], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
 
   const center: React.CSSProperties = { position: "absolute", left: 0, width: 1080, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap", textAlign: "center" };
   const endingOn = frame >= fEnding - 2 && frame < fCards;
@@ -244,7 +251,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
     <AbsoluteFill style={{ background: BG }}>
       {/* 글자 폭 재는 자리(보이지 않음) */}
       <div ref={measure} style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", fontFamily: CUTE, fontSize: 100, whiteSpace: "nowrap" }}>
-        {ep.problem.map((t, i) => (
+        {[...ep.problem, ...small].map((t, i) => (
           <span key={i} style={{ display: "inline-block" }}>
             <Rich text={t} />
           </span>
@@ -259,19 +266,28 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       {/* 문제 + 판정 */}
       <div style={{ opacity: stackOut }}>
         {ep.sheets && layout.sheetsTop !== undefined ? <Sheets sheets={ep.sheets} top={layout.sheetsTop} left={layout.left} frame={frame} marks={marks} /> : null}
-        <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: dim, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
+        <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: bigOut, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
           {ep.problem.map((t, i) => (
             <div key={i} style={{ fontSize: sizes[i], lineHeight: lhs[i], height: sizes[i] * lhs[i], ...rise(frame, i * 4, 10, 40) }}>
               <Rich text={t} />
             </div>
           ))}
         </div>
-        <div style={{ position: "absolute", left: verdictLeft, top: SMALL.top, height: SMALL.height, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
-          <div style={{ position: "relative", alignSelf: "flex-start", fontSize: 72, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 10) }}>
+        {/* 작아진 문제 글: 맨 위 2줄 */}
+        <div style={{ position: "absolute", left: SMALL.left, top: SMALL.top, opacity: dim, fontFamily: CUTE, fontSize: smallSize, color: "#fff", whiteSpace: "pre" }}>
+          {small.map((t, i) => (
+            <div key={i} style={{ lineHeight: FRACTION.test(t) ? 1.56 : 1.3, ...rise(frame, fX + 6 + i * 3, 9, 30) }}>
+              <Rich text={t} />
+            </div>
+          ))}
+        </div>
+        {/* 판정: 틀린 값 취소선 → 맞는 값 */}
+        <div style={{ position: "absolute", left: SMALL.left, top: SMALL.verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+          <div style={{ position: "relative", fontSize: 76, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 12) }}>
             {ep.verdict.wrong}
             <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -4, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
           </div>
-          {ep.verdict.right ? <div style={{ fontSize: 116, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 20), 11) }}>{ep.verdict.right}</div> : null}
+          {ep.verdict.right ? <div style={{ fontSize: 116, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 22), 11) }}>{ep.verdict.right}</div> : null}
         </div>
       </div>
 
