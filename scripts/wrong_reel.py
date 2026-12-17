@@ -68,24 +68,13 @@ def plan(ep):
 
 
 # 화면 배치(px, 1080x1920). Remotion(src/WrongReel)과 모션 자막 파일이 같이 쓴다.
-LEFT, TOP = 64, 236
-P_PITCH, SHEETS_H, V_GAP, S_GAP, S_PITCH, S_SIZE = 88, 246, 24, 40, 86, 74
+# 문제 글은 첫 컷에 크게 나왔다가 판정부터 왼쪽 위(SMALL_TOP 부터 SMALL_H 높이)로 작게 올라가고, 그 아래에 풀이 줄이 쌓인다.
+LEFT, SMALL_TOP, SMALL_H = 64, 236, 336
+S_GAP, S_PITCH, S_SIZE = 40, 100, 84
 
 
 def layout(ep):
-    y = TOP
-    lay = {"left": LEFT}
-    if ep.get("sheets"):
-        lay["sheetsTop"] = y
-        y += SHEETS_H
-    lay["problemTop"] = y
-    y += len(ep["problem"]) * P_PITCH
-    lay["verdictTop"] = y + V_GAP
-    y = lay["verdictTop"] + P_PITCH
-    lay["solTop"] = y + S_GAP
-    lay["solPitch"] = S_PITCH
-    lay["pPitch"] = P_PITCH
-    return lay
+    return {"left": LEFT, "solTop": SMALL_TOP + SMALL_H + S_GAP, "solPitch": S_PITCH}
 
 
 TOOL = Path("/Users/kk/dev/remotion-video/source/caption_motion/caption-motion-seqc")

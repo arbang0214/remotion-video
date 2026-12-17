@@ -1,7 +1,7 @@
 // 릴스 "우리 아이 여기서 틀려요" — 바탕 영상.
 // 여기서 그리는 것: 검정 배경, 상단 띠, 좌측 하단 선생님 영상, 문제 줄, 판정(취소선 → 맞는 값), 시험지 아이콘, 엔딩 질문, 끝 카드.
 // 풀이 줄(손글씨 모션 자막)은 이 영상 위에 scripts/wrong_reel.py subs 가 얹는다(자리는 timing.json 의 layout.solTop).
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from "remotion";
 import config from "../../data/wrong-reel.json";
 import timingJson from "./timing.json";
@@ -11,7 +11,7 @@ export type WrongReelId = keyof typeof config.episodes;
 export const WRONG_REEL_IDS = Object.keys(config.episodes) as WrongReelId[];
 
 type Marks = Record<string, number>;
-type Layout = { left: number; sheetsTop?: number; problemTop: number; verdictTop: number; solTop: number; solPitch: number; pPitch: number };
+type Layout = { left: number; sheetsTop?: number; solTop: number; solPitch: number };
 type Timing = { frames: number; duration: number; marks: Marks; layout: Layout };
 type Sheet = { n: number; label: string; name: string };
 type Episode = {
@@ -34,20 +34,26 @@ const ACCENT = config.accent;
 const WRONG = config.wrong;
 const FPS = config.fps;
 // 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
-const CAM = { x: -70, y: 1078, w: 880, h: 842 };
+const CAM = { x: 70, y: 1078, w: 880, h: 842 };
+const PROFILE = ["KAIST 학·석·박사", "이강준T"];
 
+const CUTE_FACE = "Cafe24Ssurround";
+const CUTE = `${CUTE_FACE}, Pretendard`;
+const HAND = "HakgyoansimEunhasu";
 let fontPromise: Promise<unknown> | null = null;
 const loadFont = () => {
   if (!fontPromise) {
-    const faces: [string, string][] = [
-      ["500", "Pretendard-Medium.woff2"],
-      ["600", "Pretendard-SemiBold.woff2"],
-      ["700", "Pretendard-Bold.woff2"],
-      ["800", "Pretendard-ExtraBold.woff2"],
+    const faces: [string, string, string, string][] = [
+      [FONT, "500", "Pretendard-Medium.woff2", "woff2"],
+      [FONT, "600", "Pretendard-SemiBold.woff2", "woff2"],
+      [FONT, "700", "Pretendard-Bold.woff2", "woff2"],
+      [FONT, "800", "Pretendard-ExtraBold.woff2", "woff2"],
+      [CUTE_FACE, "400", "Cafe24Ssurround.ttf", "truetype"],
+      [HAND, "400", "HakgyoansimEunhasuR.woff2", "woff2"],
     ];
     fontPromise = Promise.all(
-      faces.map(async ([weight, file]) => {
-        const face = new FontFace(FONT, `url(${staticFile(`fonts/${file}`)}) format("woff2")`, { weight });
+      faces.map(async ([family, weight, file, format]) => {
+        const face = new FontFace(family, `url(${staticFile(`fonts/${file}`)}) format("${format}")`, { weight });
         await face.load();
         document.fonts.add(face);
       }),
@@ -147,15 +153,25 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
   );
 };
 
+// 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
+const BIG = { left: 64, width: 952, top: 232, height: 860, maxFont: 190, lh: 1.16 };
+const SMALL = { top: 236, height: 336 };
+
 export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const frame = useCurrentFrame();
-  const [handle] = useState(() => delayRender("WrongReel 폰트"));
-  useEffect(() => {
-    loadFont().then(() => continueRender(handle));
-  }, [handle]);
-
   const ep = EPISODES[id];
   const { marks, layout } = TIMING[id];
+  const [handle] = useState(() => delayRender("WrongReel 폰트·글자 폭"));
+  const measure = useRef<HTMLDivElement>(null);
+  const [widths, setWidths] = useState<number[] | null>(null);
+  useEffect(() => {
+    loadFont().then(() => {
+      const el = measure.current;
+      setWidths(el ? Array.from(el.children).map((c) => (c as HTMLElement).offsetWidth) : []);
+      continueRender(handle);
+    });
+  }, [handle]);
+
   const f = (name: string) => Math.round(marks[name] * FPS);
   const nSol = ep.solution.length;
   const fS1 = f("s1");
@@ -163,16 +179,24 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const fEnding = f("ending");
   const fCards = f("cards");
   const fCta = fCards + Math.round(config.cards[0] * FPS);
+  const fX = f("x");
 
-  // 문제·판정 줄: 풀이가 쌓이는 동안은 흐리게, 마지막 풀이 줄이 나오면 다시 진하게, 엔딩에서 사라짐
+  // 줄마다 글자 크기: 100px 로 잰 폭을 가로 폭에 맞춤(너무 짧은 줄은 maxFont 까지만)
+  const sizes = (widths ?? ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
+  const bigH = sizes.reduce((a, x) => a + x * BIG.lh, 0);
+  const bigTop = BIG.top + Math.max(0, (BIG.height - bigH) / 2);
+  const smallScale = SMALL.height / bigH;
+  const shrink = interpolate(frame, [fX, fX + 14], [0, 1], { ...clamp, easing: Easing.bezier(0.5, 0, 0.2, 1) });
+  const pScale = 1 + (smallScale - 1) * shrink;
+  const pTop = bigTop + (SMALL.top - bigTop) * shrink;
+
+  // 문제·판정: 풀이가 쌓이는 동안은 흐리게, 마지막 풀이 줄이 나오면 다시 진하게, 엔딩에서 사라짐
   const dim = Math.min(interpolate(frame, [fS1 - 3, fS1 + 6], [1, 0.5], clamp) + interpolate(frame, [fLast - 1, fLast + 7], [0, 0.5], clamp), 1);
   const stackOut = interpolate(frame, [fEnding - 2, fEnding + 6], [1, 0], clamp);
+  const strike = interpolate(frame, [fX + 16, fX + 24], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const verdictLeft = BIG.left + BIG.width * smallScale + 60;
 
-  const fX = f("x");
-  const strike = interpolate(frame, [fX + 5, fX + 13], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const line: React.CSSProperties = { fontFamily: FONT, fontWeight: 800, fontSize: 68, lineHeight: `${layout.pPitch}px`, height: layout.pPitch, color: "#fff", whiteSpace: "nowrap", letterSpacing: -0.5, fontVariantNumeric: "tabular-nums" };
-
-  const center: React.CSSProperties = { position: "absolute", left: 0, width: 1080, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: FONT, color: "#fff", whiteSpace: "nowrap", textAlign: "center" };
+  const center: React.CSSProperties = { position: "absolute", left: 0, width: 1080, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap", textAlign: "center" };
   const endingOn = frame >= fEnding - 2 && frame < fCards;
   const cardsOn = frame >= fCards && frame < fCta;
   const ctaOn = frame >= fCta;
@@ -181,32 +205,38 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
     { kind: "share", label: "공유" },
     { kind: "follow", label: "팔로우" },
   ];
+  const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%)";
 
   return (
     <AbsoluteFill style={{ background: BG }}>
-      {/* 상단 띠: 작게 고정 */}
-      <div style={{ position: "absolute", left: layout.left, top: 146, display: "flex", alignItems: "center", gap: 12, fontFamily: FONT, fontWeight: 600, fontSize: 30, lineHeight: 1.2, color: "rgba(255,255,255,.5)", whiteSpace: "nowrap" }}>
-        <span style={{ width: 8, height: 30, borderRadius: 4, background: ACCENT, opacity: 0.8 }} />
-        {config.strip}
+      {/* 글자 폭 재는 자리(보이지 않음) */}
+      <div ref={measure} style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", fontFamily: CUTE, fontSize: 100, whiteSpace: "nowrap" }}>
+        {ep.problem.map((t, i) => (
+          <span key={i} style={{ display: "inline-block" }}>
+            {t}
+          </span>
+        ))}
       </div>
-      <div style={{ position: "absolute", right: 64, top: 146, fontFamily: FONT, fontWeight: 600, fontSize: 28, lineHeight: "36px", color: "rgba(255,255,255,.42)", whiteSpace: "nowrap" }}>KAIST 학·석·박사 이강준T</div>
+
+      {/* 시리즈 제목: 글씨만, 작게 고정 */}
+      <div style={{ position: "absolute", left: BIG.left, top: 138, fontFamily: CUTE, fontSize: 44, lineHeight: 1.2, color: "rgba(255,255,255,.72)", whiteSpace: "nowrap" }}>{config.strip}</div>
 
       {/* 문제 + 판정 */}
       <div style={{ opacity: stackOut }}>
         {ep.sheets && layout.sheetsTop !== undefined ? <Sheets sheets={ep.sheets} top={layout.sheetsTop} left={layout.left} frame={frame} marks={marks} /> : null}
-        <div style={{ position: "absolute", left: layout.left, top: layout.problemTop, opacity: dim }}>
+        <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: dim, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
           {ep.problem.map((t, i) => (
-            <div key={i} style={{ ...line, ...rise(frame, i * 4) }}>
+            <div key={i} style={{ fontSize: sizes[i], lineHeight: BIG.lh, height: sizes[i] * BIG.lh, ...rise(frame, i * 4, 10, 40) }}>
               {t}
             </div>
           ))}
         </div>
-        <div style={{ position: "absolute", left: layout.left, top: layout.verdictTop, display: "flex", alignItems: "center", gap: 36, opacity: dim }}>
-          <div style={{ ...line, position: "relative", color: WRONG, ...pop(frame, fX) }}>
+        <div style={{ position: "absolute", left: verdictLeft, top: SMALL.top, height: SMALL.height, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+          <div style={{ position: "relative", alignSelf: "flex-start", fontSize: 72, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 10) }}>
             {ep.verdict.wrong}
-            <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -3, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
+            <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -4, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
           </div>
-          {ep.verdict.right ? <div style={{ ...line, color: ACCENT, ...pop(frame, f("correct")) }}>{ep.verdict.right}</div> : null}
+          {ep.verdict.right ? <div style={{ fontSize: 116, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 20), 11) }}>{ep.verdict.right}</div> : null}
         </div>
       </div>
 
@@ -228,9 +258,9 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
       {/* 엔딩 질문 */}
       {endingOn ? (
-        <div style={{ ...center, top: 430, gap: 18 }}>
+        <div style={{ ...center, top: 400, gap: 18 }}>
           {ep.ending.map((t, i) => (
-            <div key={i} style={{ fontWeight: 800, fontSize: 96, lineHeight: 1.2, letterSpacing: -1, ...rise(frame, fEnding + 4 + i * 5, 10, 40) }}>
+            <div key={i} style={{ fontSize: 104, lineHeight: 1.2, ...rise(frame, fEnding + 4 + i * 5, 10, 40) }}>
               <Rich text={t} />
             </div>
           ))}
@@ -240,8 +270,8 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       {/* 끝 카드 1: 정답은 캡션에 / 팔로우 */}
       {cardsOn ? (
         <div style={{ ...center, top: 470, gap: 34 }}>
-          <div style={{ fontWeight: 700, fontSize: 58, lineHeight: 1.2, color: "rgba(255,255,255,.85)", ...rise(frame, fCards, 8) }}>정답은 캡션에</div>
-          <div style={{ fontWeight: 800, fontSize: 82, lineHeight: 1.2, letterSpacing: -1, ...rise(frame, fCards + 6, 10, 40) }}>
+          <div style={{ fontSize: 60, lineHeight: 1.2, color: "rgba(255,255,255,.85)", ...rise(frame, fCards, 8) }}>정답은 캡션에</div>
+          <div style={{ fontSize: 80, lineHeight: 1.2, ...rise(frame, fCards + 6, 10, 40) }}>
             다음 편이 궁금하면 <span style={{ color: ACCENT }}>팔로우</span>
           </div>
         </div>
@@ -250,27 +280,35 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       {/* 끝 카드 2: 저장·공유·팔로우 */}
       {ctaOn ? (
         <div style={{ ...center, top: 400, gap: 64 }}>
-          <div style={{ fontWeight: 800, fontSize: 76, lineHeight: 1.2, letterSpacing: -1, ...rise(frame, fCta, 8) }}>도움이 됐다면</div>
+          <div style={{ fontSize: 80, lineHeight: 1.2, ...rise(frame, fCta, 8) }}>도움이 됐다면</div>
           <div style={{ display: "flex", gap: 46 }}>
             {CTA.map((c, i) => (
               <div key={c.kind} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22, ...pop(frame, fCta + 6 + i * 6, 10) }}>
                 <div style={{ width: 230, height: 230, borderRadius: 115, border: "5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <CtaIcon kind={c.kind} />
                 </div>
-                <div style={{ fontWeight: 800, fontSize: 56, lineHeight: 1.1 }}>{c.label}</div>
+                <div style={{ fontSize: 58, lineHeight: 1.1 }}>{c.label}</div>
               </div>
             ))}
           </div>
         </div>
       ) : null}
 
-      {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 왼쪽·아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
+      {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
       <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
-      <Img
-        src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)}
-        style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: "linear-gradient(to right, #000 86%, transparent 99%)", maskImage: "linear-gradient(to right, #000 86%, transparent 99%)" }}
-      />
+      <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: sideFade, maskImage: sideFade }} />
       <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
+
+      {/* 프로필 말풍선: 얼굴 왼쪽, 손글씨 */}
+      <div style={{ position: "absolute", left: 30, top: 1196, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
+        <div style={{ transform: "rotate(-4deg)", padding: "14px 24px 16px", borderRadius: 30, background: "#fff", color: "#16161A", fontFamily: HAND, whiteSpace: "nowrap", textAlign: "center", boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}>
+          <div style={{ fontSize: 31, lineHeight: 1.15, color: "#55555C" }}>{PROFILE[0]}</div>
+          <div style={{ fontSize: 50, lineHeight: 1.1 }}>{PROFILE[1]}</div>
+          <svg width={40} height={30} viewBox="0 0 40 30" style={{ position: "absolute", right: 14, bottom: -22 }}>
+            <path d="M2 0 Q16 10 38 28 Q14 22 0 6 Z" fill="#fff" />
+          </svg>
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };
