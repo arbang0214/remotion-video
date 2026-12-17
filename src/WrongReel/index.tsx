@@ -2,7 +2,7 @@
 // 여기서 그리는 것: 검정 배경, 상단 띠, 좌측 하단 선생님 영상, 문제 줄, 판정(취소선 → 맞는 값), 시험지 아이콘, 엔딩 질문, 끝 카드.
 // 풀이 줄(손글씨 모션 자막)은 이 영상 위에 scripts/wrong_reel.py subs 가 얹는다(자리는 timing.json 의 layout.solTop).
 import React, { useEffect, useRef, useState } from "react";
-import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Sequence } from "remotion";
 import config from "../../data/wrong-reel.json";
 import timingJson from "./timing.json";
 
@@ -306,8 +306,13 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
     { kind: "follow", label: "팔로우", why: "다음 편이 궁금하면" },
   ];
   // "아닙니다" 엑스표: 선생님을 확 키웠다가(살짝 넘쳤다 자리잡음) 팔을 내릴 때 되돌린다
-  const punchZ = interpolate(frame, [fX - 3, fX + 3, fX + 8, fX + 22, fX + 32], [0, 0.52, 0.42, 0.42, 0], { ...clamp, easing: Easing.out(Easing.quad) });
-  const punch = Math.min(1, punchZ / 0.42);
+  const punchZ = interpolate(frame, [fX - 3, fX + 3, fX + 8, fX + 22, fX + 32], [0, 0.92, 0.72, 0.72, 0], { ...clamp, easing: Easing.out(Easing.quad) });
+  const punch = Math.min(1, punchZ / 0.72);
+  // 흔들림: 커지는 순간 세게, 0.5초쯤에 걸쳐 잦아든다
+  const shakeAmp = interpolate(frame, [fX - 2, fX + 1, fX + 16], [0, 1, 0], clamp);
+  const shakeX = Math.sin((frame - fX) * 2.9) * 26 * shakeAmp;
+  const shakeY = Math.cos((frame - fX) * 3.7) * 14 * shakeAmp;
+  const shakeR = Math.sin((frame - fX) * 2.3) * 2.2 * shakeAmp;
   const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%), linear-gradient(to bottom, #000 86%, transparent 100%)";
 
   return (
@@ -423,8 +428,12 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
       {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
       <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
-      <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, transformOrigin: "50% 62%", transform: `translateX(${punch * 100}px) scale(${1 + punchZ})`, WebkitMaskImage: sideFade, maskImage: sideFade, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />
+      <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, transformOrigin: "50% 62%", transform: `translate(${punch * 100 + shakeX}px, ${shakeY}px) rotate(${shakeR}deg) scale(${1 + punchZ})`, WebkitMaskImage: sideFade, maskImage: sideFade, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />
       <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
+      {/* 틀렸다는 효과음: 엑스표 순간 */}
+      <Sequence from={Math.max(0, fX - 2)} durationInFrames={20}>
+        <Audio src={staticFile("wrong-reel/sfx/buzzer.wav")} volume={0.5} />
+      </Sequence>
       {/* 배경음악: 말하는 동안은 아주 작게, 끝 카드에서 조금 키우고 마지막에 줄임 */}
       <Audio
         src={staticFile(config.bgm.file)}
