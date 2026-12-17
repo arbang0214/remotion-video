@@ -34,7 +34,7 @@ const ACCENT = config.accent;
 const WRONG = config.wrong;
 const FPS = config.fps;
 // 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
-const CAM = { x: 80, y: 1112, w: 780, h: 746 };
+const CAM = { x: 90, y: 1150, w: 700, h: 670 };
 // 테이프 양 끝을 찢은 듯한 톱니 모양
 const TAPE_EDGE = (() => {
   const n = 5;
@@ -359,7 +359,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       />
 
       {/* 프로필 말풍선: 얼굴 왼쪽, 손글씨 */}
-      <div style={{ position: "absolute", left: 34, top: 1222, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
+      <div style={{ position: "absolute", left: 34, top: 1246, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
         <div style={{ transform: "rotate(-4deg)", padding: "14px 24px 16px", borderRadius: 30, background: "#fff", color: "#16161A", fontFamily: HAND, whiteSpace: "nowrap", textAlign: "center", boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}>
           <div style={{ fontSize: 31, lineHeight: 1.15, color: "#55555C" }}>{PROFILE[0]}</div>
           <div style={{ fontSize: 50, lineHeight: 1.1 }}>{PROFILE[1]}</div>
