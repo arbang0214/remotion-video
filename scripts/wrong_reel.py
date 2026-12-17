@@ -11,6 +11,7 @@ data/wrong-reel.json 의 segments(원본 초)를 이어 붙여 public/wrong-reel
 segments:
   ["part", a, b]   원본 a~b 초 (speed 배속, 소리 포함)
   ["hold"]         바로 앞 구간의 마지막 장면을 hold 초 동안 멈춤(소리 없음) → marks.hold
+  ["hold", a, b]   멈추는 대신 원본 a~b 초를 소리 없이 그대로 보여 줌 → marks.hold
   ["tail", a, n]   끝 카드용 여운: 원본 a 부터 n 초는 그대로(소리 끔), 모자란 만큼은 마지막 장면으로 멈춤 → marks.cards
 hold 바로 다음 part 의 시작은 marks.ending.
 """
@@ -41,9 +42,13 @@ def plan(ep):
                 marks["ending"] = n0 / FPS
             segs.append({"kind": kind, "a": a, "b": b, "n": n, "n0": n0})
         elif kind == "hold":
-            n = round(CFG["hold"] * FPS)
             marks["hold"] = n0 / FPS
-            segs.append({"kind": kind, "at": segs[-1]["b"], "n": n, "n0": n0})
+            if len(s) == 3:  # ["hold", a, b]: 멈춘 장면 대신 원본 a~b 를 소리 없이 그대로(멈춘 장면이 눈 감은 순간일 때)
+                n = round((s[2] - s[1]) * FPS)
+                segs.append({"kind": "live", "a": s[1], "live": s[2] - s[1], "n": n, "n0": n0})
+            else:
+                n = round(CFG["hold"] * FPS)
+                segs.append({"kind": kind, "at": segs[-1]["b"], "n": n, "n0": n0})
         elif kind == "tail":
             n = round(sum(CFG["cards"]) * FPS)
             marks["cards"] = n0 / FPS

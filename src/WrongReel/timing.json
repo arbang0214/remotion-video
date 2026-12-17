@@ -20,12 +20,12 @@
     }
   },
   "ep2": {
-    "frames": 1098,
-    "duration": 36.6,
+    "frames": 1078,
+    "duration": 35.933,
     "marks": {
       "hold": 28.233,
-      "ending": 29.733,
-      "cards": 33.6,
+      "ending": 29.067,
+      "cards": 32.933,
       "x": 3.435,
       "correct": 4.522,
       "s1": 8.941,
