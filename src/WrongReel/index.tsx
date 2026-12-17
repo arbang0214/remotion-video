@@ -71,7 +71,21 @@ const Rich: React.FC<{ text: string }> = ({ text }) => (
     {text.split(/(\*[^*]+\*|~[^~]+~)/).map((part, i) => {
       if (part.startsWith("*")) return <span key={i} style={{ color: ACCENT }}>{part.slice(1, -1)}</span>;
       if (part.startsWith("~")) return <span key={i} style={{ color: WRONG }}>{part.slice(1, -1)}</span>;
-      return <React.Fragment key={i}>{part}</React.Fragment>;
+      // 화살표는 글씨체에 없어서 직접 그린다
+      return (
+        <React.Fragment key={i}>
+          {part.split("→").map((t, k) => (
+            <React.Fragment key={k}>
+              {k > 0 ? (
+                <svg width="0.9em" height="0.7em" viewBox="0 0 90 70" style={{ display: "inline-block", verticalAlign: "-0.02em" }}>
+                  <path d="M8 35h70M52 10l28 25-28 25" fill="none" stroke="currentColor" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : null}
+              {t}
+            </React.Fragment>
+          ))}
+        </React.Fragment>
+      );
     })}
   </>
 );
