@@ -76,11 +76,15 @@ def plan(ep):
 # 문제 글은 첫 컷에 크게 나왔다가 판정부터 맨 위 2줄로 작아지고, 그 아래 판정 줄, 그 아래(SOL_TOP)에 풀이 줄이 쌓인다.
 LEFT, SOL_TOP = 64, 566
 S_PITCH, S_SIZE = 100, 84
+THICK = 0.016  # 손글씨가 얇아 보여서 같은 색 테두리로 굵게(글자 크기 배수)
 
 
 def layout(ep):
     # 시험지 아이콘 줄이 맨 위에 붙는 편은 그만큼 아래에서 시작
-    return {"left": LEFT, "solTop": SOL_TOP + (70 if ep.get("sheets") else 0), "solPitch": S_PITCH}
+    # 편마다 "sol": {top, pitch, size} 로 풀이 줄 자리·크기를 정한다(없으면 기본값)
+    sol = ep.get("sol", {})
+    return {"left": LEFT, "solTop": sol.get("top", SOL_TOP + (70 if ep.get("sheets") else 0)),
+            "solPitch": sol.get("pitch", S_PITCH), "solSize": sol.get("size", S_SIZE)}
 
 
 TOOL = Path("/Users/kk/dev/remotion-video/source/caption_motion/caption-motion-seqc")
@@ -99,18 +103,19 @@ def subs(name, ep, marks):
     for i, text in enumerate(ep["solution"]):
         if re.search(r"\d+/\d+", text):  # 분수가 든 줄은 바탕 영상(Remotion)이 세로 분수로 그린다
             continue
-        cy = lay["solTop"] + S_PITCH * (i + 0.5)
+        cy = lay["solTop"] + lay["solPitch"] * (i + 0.5)
         plain = text.replace("*", "").replace("~", "")
 
         # 도구가 한글 없이 영문자가 든 줄(147cm)을 1.19배(은하수 szEn) 키우므로 미리 줄여 둔다
         en_only = re.search(r"[A-Za-z]", plain) and not re.search(r"[가-힣]", plain)
-        size = round(S_SIZE / 1.19, 1) if en_only else S_SIZE
+        size = round(lay["solSize"] / 1.19, 1) if en_only else lay["solSize"]
 
         def row(t0, t1, txt, fx, color="#FFFFFF"):
             if t1 - t0 < 0.05:
                 return
             lines.append({"t0": round(t0, 3), "t1": round(t1, 3), "cy": cy, "cx": 540,
-                          "rows": [{"text": txt, "x": LEFT, "fx": fx, "font": HAND, "size": size, "color": color}]})
+                          "rows": [{"text": txt, "x": LEFT, "fx": fx, "font": HAND, "size": size, "color": color,
+                                    "look": {"ring": [{"c": "currentColor", "w": THICK}]}}]})
 
         if i == len(ts) - 1:
             row(ts[i], end, text, "33")
@@ -119,7 +124,7 @@ def subs(name, ep, marks):
             row(ts[i + 1], last, plain, "cut", DIM)
             row(last, end, text, "cut")
     doc = {"video": str(base), "size": "9:16", "safe": False, "autoSpeed": False, "showFx": False,
-           "style": {"font": HAND, "weight": 400, "size": S_SIZE, "color": "#FFFFFF", "accent": ep.get("accent", CFG["accent"]),
+           "style": {"font": HAND, "weight": 400, "size": lay["solSize"], "color": "#FFFFFF", "accent": ep.get("accent", CFG["accent"]),
                      "neg": CFG["wrong"], "shadow": "none"},
            "lines": lines}
     j = TOOL / "my" / f"wrong_{name}.json"

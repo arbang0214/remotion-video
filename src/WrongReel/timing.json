@@ -15,8 +15,9 @@
     },
     "layout": {
       "left": 64,
-      "solTop": 566,
-      "solPitch": 100
+      "solTop": 628,
+      "solPitch": 110,
+      "solSize": 88
     }
   },
   "ep2": {
@@ -39,8 +40,9 @@
     },
     "layout": {
       "left": 64,
-      "solTop": 636,
-      "solPitch": 100
+      "solTop": 640,
+      "solPitch": 114,
+      "solSize": 102
     }
   },
   "ep3": {
@@ -60,8 +62,9 @@
     },
     "layout": {
       "left": 64,
-      "solTop": 566,
-      "solPitch": 100
+      "solTop": 604,
+      "solPitch": 110,
+      "solSize": 92
     }
   }
 }

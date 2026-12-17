@@ -11,7 +11,7 @@ export type WrongReelId = keyof typeof config.episodes;
 export const WRONG_REEL_IDS = Object.keys(config.episodes) as WrongReelId[];
 
 type Marks = Record<string, number>;
-type Layout = { left: number; solTop: number; solPitch: number };
+type Layout = { left: number; solTop: number; solPitch: number; solSize: number };
 type Timing = { frames: number; duration: number; marks: Marks; layout: Layout };
 type Sheet = { n: number; label: string; name: string };
 type Episode = {
@@ -206,7 +206,7 @@ const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks; count?: n
               {count > 0 ? (
                 <div style={{ position: "absolute", inset: 0, opacity: count }}>
                   <PencilCircle seed={3 + i * 4} w={g.n * 84 + (g.n - 1) * 12} h={108} draw={interpolate(frame, [12 + i * 9, 26 + i * 9], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) })} />
-                  <div style={{ position: "absolute", left: 0, right: 0, top: -88, textAlign: "center", fontFamily: HAND, fontSize: 56, lineHeight: 1, color: ACCENT, whiteSpace: "nowrap", transform: `rotate(${i ? 3 : -4}deg)`, opacity: interpolate(frame, [24 + i * 9, 30 + i * 9], [0, 1], clamp) }}>
+                  <div style={{ position: "absolute", left: 0, right: 0, top: -88, textAlign: "center", fontFamily: HAND, fontSize: 60, ...thick(60), lineHeight: 1, color: ACCENT, whiteSpace: "nowrap", transform: `rotate(${i ? 3 : -4}deg)`, opacity: interpolate(frame, [24 + i * 9, 30 + i * 9], [0, 1], clamp) }}>
                     {g.n}명
                   </div>
                 </div>
@@ -244,7 +244,7 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
 
 // 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
 /** 키 캐릭터(3편): 눈금자 옆에 선 아이. cm 에 따라 몸통이 늘어난다. mood: 평소/놀람/뿌듯 */
-const FIG = { cx: 770, base: 1070, pxPerCm: 2.05, rulerX: 905 };
+const FIG = { cx: 812, base: 1070, pxPerCm: 2.05, rulerX: 936 };
 const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "happy"; labelColor: string; wobble: number; wave?: number }> = ({ cm, max, mood, labelColor, wobble, wave = 0 }) => {
   const H = cm * FIG.pxPerCm;
   const W = 220;
@@ -274,7 +274,7 @@ const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "ha
       </svg>
       {/* 머리 높이 선 + 키 손글씨 */}
       <div style={{ position: "absolute", left: FIG.cx - 70, top: FIG.base - H - 3, width: FIG.rulerX - FIG.cx + 74, height: 0, borderTop: `5px dashed ${labelColor}`, opacity: 0.9 }} />
-      <div style={{ position: "absolute", right: 36, top: FIG.base - H - 76, fontFamily: HAND, fontSize: 62, lineHeight: 1, color: labelColor, whiteSpace: "nowrap", transformOrigin: "right bottom", transform: "rotate(-3deg)", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
+      <div style={{ position: "absolute", right: 36, top: FIG.base - H - 76, fontFamily: HAND, fontSize: 64, ...thick(64), lineHeight: 1, color: labelColor, whiteSpace: "nowrap", transformOrigin: "right bottom", transform: "rotate(-3deg)", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
         {Math.round(Math.min(cm, max))}cm{mood === "shock" ? "?!" : ""}
       </div>
       {/* 아이 */}
@@ -336,7 +336,7 @@ const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "ha
 };
 
 /** 동전 탑(1편): 동전 1개 = unit 원. 올릴 때 위에 쌓이고, 내릴 때 위에서부터 빠진다. 처음 높이는 점선으로 남는다 */
-const COIN = { cx: 942, base: 958, w: 132, t: 15, ry: 11 };
+const COIN = { cx: 925, base: 958, w: 132, t: 13, ry: 11 };
 const Money: React.FC<{ m: NonNullable<Episode["money"]>; frame: number; fAdd: number; fRemove: number }> = ({ m, frame, fAdd, fRemove }) => {
   const total = m.start + m.add;
   const coins = Array.from({ length: total }).map((_, i) => {
@@ -376,8 +376,8 @@ const Money: React.FC<{ m: NonNullable<Episode["money"]>; frame: number; fAdd: n
         {/* 처음 높이 */}
         <path d={`M${COIN.cx - COIN.w / 2 - 20} ${topY(m.start) - COIN.ry + 4}h${COIN.w + 40}`} stroke={WRONG} strokeWidth={6} strokeDasharray="14 10" strokeLinecap="round" opacity={lineOn} />
       </svg>
-      <div style={{ position: "absolute", left: COIN.cx - COIN.w / 2 - 28 - 90, width: 90, textAlign: "right", top: topY(m.start) - COIN.ry - 12, fontFamily: HAND, fontSize: 38, lineHeight: 1, color: "#fff", opacity: lineOn }}>처음</div>
-      <div style={{ position: "absolute", left: COIN.cx - 160, width: 320, top: Math.min(liveTop, topY(m.start)) - COIN.ry - 74, textAlign: "center", fontFamily: HAND, fontSize: 54, lineHeight: 1, whiteSpace: "nowrap", color: done ? ACCENT : "#fff", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
+      <div style={{ position: "absolute", left: COIN.cx + COIN.w / 2 + 24, top: topY(m.start) - COIN.ry - 14, fontFamily: HAND, fontSize: 42, ...thick(42), lineHeight: 1, color: "#fff", opacity: lineOn }}>처음</div>
+      <div style={{ position: "absolute", left: COIN.cx - 160, width: 320, top: Math.min(liveTop, topY(m.start)) - COIN.ry - 74, textAlign: "center", fontFamily: HAND, fontSize: 58, ...thick(58), lineHeight: 1, whiteSpace: "nowrap", color: done ? ACCENT : "#fff", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
         {(count * m.unit).toLocaleString("en-US")}원
       </div>
     </>
@@ -385,7 +385,9 @@ const Money: React.FC<{ m: NonNullable<Episode["money"]>; frame: number; fAdd: n
 };
 
 const BIG = { left: 64, width: 820, top: 232, height: 860, maxFont: 160, lh: 1.2 };
-const SMALL = { left: 64, width: 952, top: 232, maxFont: 56, verdictTop: 400 };
+const SMALL = { left: 64, width: 952, top: 228, maxFont: 68, verdictTop: 480 };
+/** 손글씨(은하수)는 획이 얇아서 같은 색 외곽선으로 굵게 */
+const thick = (size: number, k = 0.034): React.CSSProperties => ({ WebkitTextStroke: `${(size * k).toFixed(2)}px currentColor`, paintOrder: "stroke fill" });
 
 export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const frame = useCurrentFrame();
@@ -472,7 +474,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
       {/* 시리즈 제목: 마스킹 테이프를 붙인 느낌 */}
       <div style={{ position: "absolute", left: 40, top: 116, transform: "rotate(-2.2deg)", transformOrigin: "left center", filter: "drop-shadow(0 5px 8px rgba(0,0,0,.5))" }}>
-        <div style={{ padding: "13px 44px 11px", background: `repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, rgba(255,255,255,0) 3px 9px), linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent))`, clipPath: TAPE_EDGE, fontFamily: CUTE, fontSize: 46, lineHeight: 1.2, color: "#1B1710", whiteSpace: "nowrap" }}>{config.strip}</div>
+        <div style={{ padding: "13px 44px 11px", background: `repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, rgba(255,255,255,0) 3px 9px), linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent))`, clipPath: TAPE_EDGE, fontFamily: CUTE, fontSize: 52, lineHeight: 1.2, color: "#1B1710", whiteSpace: "nowrap" }}>{config.strip}</div>
       </div>
 
       {/* 문제 + 판정 */}
@@ -499,11 +501,11 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         </div>
         {/* 판정: 틀린 값 취소선 → 맞는 값 */}
         <div style={{ position: "absolute", left: SMALL.left, top: verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap", transformOrigin: "left center", transform: `scale(${ep.verdict.scale ?? 1})` }}>
-          <div style={{ position: "relative", fontSize: 76, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 12) }}>
+          <div style={{ position: "relative", fontSize: 84, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 12) }}>
             {plain(ep.verdict.wrong)}
             <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -4, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
           </div>
-          {ep.verdict.right ? <div style={{ fontSize: 116, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 22), 11) }}>{ep.verdict.right}</div> : null}
+          {ep.verdict.right ? <div style={{ fontSize: 124, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 22), 11) }}>{ep.verdict.right}</div> : null}
         </div>
       </div>
 
@@ -532,7 +534,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         const dimmed = frame >= next && frame < fLast;
         const wipe = interpolate(frame, [at, at + 14], [100, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
         return (
-          <div key={i} style={{ position: "absolute", left: layout.left, top: layout.solTop + layout.solPitch * i + 6, height: 170, lineHeight: "170px", fontFamily: HAND, fontSize: 84, letterSpacing: "-0.02em", color: dimmed ? "#6F6F6F" : "#fff", whiteSpace: "pre", clipPath: `inset(-10% ${wipe}% -10% 0)`, ["--frac" as string]: "0.92em" }}>
+          <div key={i} style={{ position: "absolute", left: layout.left, top: layout.solTop + layout.solPitch * i + 6, height: 170, lineHeight: "170px", fontFamily: HAND, fontSize: layout.solSize, ...thick(layout.solSize), letterSpacing: "-0.02em", color: dimmed ? "#6F6F6F" : "#fff", whiteSpace: "pre", clipPath: `inset(-10% ${wipe}% -10% 0)`, ["--frac" as string]: "0.92em" }}>
             <Rich text={t} mono={dimmed} />
           </div>
         );
@@ -547,7 +549,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
             </div>
           ))}
           {/* 손글씨 메모: 정답은 캡션에 */}
-          <div style={{ marginTop: 34, fontFamily: HAND, fontSize: 76, lineHeight: 1.2, color: ACCENT, transform: "rotate(-3deg)", ...pop(frame, fEnding + 4 + ep.ending.length * 5 + 8, 10) }}>
+          <div style={{ marginTop: 34, fontFamily: HAND, fontSize: 88, ...thick(88), lineHeight: 1.2, color: ACCENT, transform: "rotate(-3deg)", ...pop(frame, fEnding + 4 + ep.ending.length * 5 + 8, 10) }}>
             <div style={{ transform: "rotate(-3deg)" }}>정답은 캡션에!</div>
           </div>
         </div>
@@ -562,7 +564,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
                 <CtaIcon kind={c.kind} />
               </div>
               <div>
-                <div style={{ fontSize: 44, lineHeight: 1.25, color: "rgba(255,255,255,.82)" }}>{c.why}</div>
+                <div style={{ fontSize: 50, lineHeight: 1.25, color: "rgba(255,255,255,.9)" }}>{c.why}</div>
                 <div style={{ fontSize: 92, lineHeight: 1.15, color: ACCENT }}>{c.label}</div>
               </div>
             </div>
@@ -620,8 +622,8 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       <div style={{ position: "absolute", left: 34, top: 1246, opacity: 1 - punch }}>
       <div style={{ transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
         <div style={{ transform: "rotate(-4deg)", padding: "14px 24px 16px", borderRadius: 30, background: "#fff", color: "#16161A", fontFamily: HAND, whiteSpace: "nowrap", textAlign: "center", boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}>
-          <div style={{ fontSize: 31, lineHeight: 1.15, color: "#55555C" }}>{PROFILE[0]}</div>
-          <div style={{ fontSize: 50, lineHeight: 1.1 }}>{PROFILE[1]}</div>
+          <div style={{ fontSize: 34, ...thick(34, 0.03), lineHeight: 1.15, color: "#55555C" }}>{PROFILE[0]}</div>
+          <div style={{ fontSize: 54, ...thick(54, 0.03), lineHeight: 1.1 }}>{PROFILE[1]}</div>
           <svg width={40} height={30} viewBox="0 0 40 30" style={{ position: "absolute", right: 14, bottom: -22 }}>
             <path d="M2 0 Q16 10 38 28 Q14 22 0 6 Z" fill="#fff" />
           </svg>
