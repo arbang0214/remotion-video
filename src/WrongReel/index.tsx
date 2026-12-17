@@ -24,6 +24,7 @@ type Episode = {
   ending: string[];
   sheets?: Sheet[];
   /** 풀이 줄 안의 틀린 값(~1.5~)에 긋는 취소선. 자리는 모션 자막을 얹은 결과에서 잰 값(px) */
+  money?: { unit: number; start: number; add: number; remove: number; addAt: string; removeAt: string };
   figure?: { base: number; wrong: number; right: number };
   solStrike?: { x0: number; x1: number; y: number; at: string; delay: number };
 };
@@ -315,6 +316,55 @@ const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "ha
   );
 };
 
+/** 동전 탑(1편): 동전 1개 = unit 원. 올릴 때 위에 쌓이고, 내릴 때 위에서부터 빠진다. 처음 높이는 점선으로 남는다 */
+const COIN = { cx: 942, base: 958, w: 132, t: 15, ry: 11 };
+const Money: React.FC<{ m: NonNullable<Episode["money"]>; frame: number; fAdd: number; fRemove: number }> = ({ m, frame, fAdd, fRemove }) => {
+  const total = m.start + m.add;
+  const coins = Array.from({ length: total }).map((_, i) => {
+    const added = i >= m.start;
+    const removed = i >= total - m.remove;
+    const inAt = added ? fAdd + 6 + (i - m.start) * 5 : -100;
+    const outAt = removed ? fRemove + 6 + (total - 1 - i) * 4 : 1e9;
+    const drop = added ? spring({ frame: frame - inAt, fps: FPS, config: { damping: 11, stiffness: 190 } }) : 1;
+    const out = interpolate(frame, [outAt, outAt + 9], [0, 1], { ...clamp, easing: Easing.in(Easing.quad) });
+    const warn = removed ? interpolate(frame, [fRemove, fRemove + 5], [0, 1], clamp) : 0;
+    return { i, added, drop, out, warn, visible: frame >= inAt };
+  });
+  const count = m.start + coins.filter((c) => c.added && c.visible).length - coins.filter((c) => c.out > 0.5).length;
+  const topY = (n: number) => COIN.base - n * COIN.t;
+  const liveTop = topY(coins.filter((c) => c.visible && c.out < 0.5).length);
+  const done = frame >= fRemove + 6 + m.remove * 4 + 6;
+  const lineOn = interpolate(frame, [fAdd, fAdd + 8], [0, 1], clamp);
+  return (
+    <>
+      <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute", left: 0, top: 0 }}>
+        <ellipse cx={COIN.cx} cy={COIN.base + 6} rx={COIN.w / 2 + 14} ry={12} fill="rgba(255,255,255,.08)" />
+        {coins.map((c) => {
+          if (!c.visible || c.out >= 1) return null;
+          const y = topY(c.i + 1) - (1 - c.drop) * 150;
+          const x = COIN.cx - COIN.w / 2 + c.out * 170;
+          const side = c.warn ? "#C9443F" : c.added ? "#E9B43A" : "#B9892A";
+          const face = c.warn ? "#F0736C" : c.added ? "#FFD665" : "#E2B145";
+          return (
+            <g key={c.i} opacity={Math.min(c.drop * 1.4, 1) * (1 - c.out)}>
+              <path d={`M${x} ${y}v${COIN.t}a${COIN.w / 2} ${COIN.ry} 0 0 0 ${COIN.w} 0v${-COIN.t}z`} fill={side} />
+              <path d={`M${x} ${y + COIN.t}a${COIN.w / 2} ${COIN.ry} 0 0 0 ${COIN.w} 0`} fill="none" stroke={c.warn ? "#8E2B27" : "#7E5A14"} strokeWidth={3} />
+              <ellipse cx={x + COIN.w / 2} cy={y} rx={COIN.w / 2} ry={COIN.ry} fill={face} />
+              <ellipse cx={x + COIN.w / 2} cy={y} rx={COIN.w / 2 - 14} ry={COIN.ry - 4} fill="none" stroke={side} strokeWidth={2.5} />
+            </g>
+          );
+        })}
+        {/* 처음 높이 */}
+        <path d={`M${COIN.cx - COIN.w / 2 - 20} ${topY(m.start) - COIN.ry + 4}h${COIN.w + 40}`} stroke="rgba(255,255,255,.75)" strokeWidth={4} strokeDasharray="12 9" strokeLinecap="round" opacity={lineOn} />
+      </svg>
+      <div style={{ position: "absolute", left: COIN.cx - COIN.w / 2 - 28 - 90, width: 90, textAlign: "right", top: topY(m.start) - COIN.ry - 12, fontFamily: HAND, fontSize: 34, lineHeight: 1, color: "rgba(255,255,255,.75)", opacity: lineOn }}>처음</div>
+      <div style={{ position: "absolute", left: COIN.cx - 160, width: 320, top: Math.min(liveTop, topY(m.start)) - COIN.ry - 74, textAlign: "center", fontFamily: HAND, fontSize: 54, lineHeight: 1, whiteSpace: "nowrap", color: done ? ACCENT : "#fff", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
+        {(count * m.unit).toLocaleString("en-US")}원
+      </div>
+    </>
+  );
+};
+
 const BIG = { left: 64, width: 820, top: 232, height: 860, maxFont: 160, lh: 1.2 };
 const SMALL = { left: 64, width: 952, top: 232, maxFont: 56, verdictTop: 400 };
 
@@ -498,6 +548,13 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
               </div>
             </div>
           ))}
+        </div>
+      ) : null}
+
+      {/* 동전 탑: 엑스표가 끝난 뒤(설명 시작)부터 엔딩 질문 전까지 */}
+      {ep.money && frame < fEnding + 8 ? (
+        <div style={{ position: "absolute", inset: 0, opacity: Math.min(interpolate(frame, [fX + 32, fX + 40], [0, 1], clamp), interpolate(frame, [fEnding - 4, fEnding + 6], [1, 0], clamp)), transform: `translateY(${interpolate(frame, [fX + 32, fX + 42], [30, 0], { ...clamp, easing: ease })}px)` }}>
+          <Money m={ep.money} frame={frame} fAdd={f(ep.money.addAt)} fRemove={f(ep.money.removeAt)} />
         </div>
       ) : null}
 
