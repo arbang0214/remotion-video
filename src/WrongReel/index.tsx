@@ -432,7 +432,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
       {/* 틀렸다는 효과음: 엑스표 순간 */}
       <Sequence from={Math.max(0, fX - 2)} durationInFrames={20}>
-        <Audio src={staticFile("wrong-reel/sfx/buzzer.wav")} volume={0.5} />
+        <Audio src={staticFile("wrong-reel/sfx/beep_high.wav")} volume={0.42} />
       </Sequence>
       {/* 배경음악: 말하는 동안은 아주 작게, 끝 카드에서 조금 키우고 마지막에 줄임 */}
       <Audio
