@@ -34,7 +34,7 @@ const ACCENT = config.accent;
 const WRONG = config.wrong;
 const FPS = config.fps;
 // 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
-const CAM = { x: 70, y: 1078, w: 880, h: 842 };
+const CAM = { x: 80, y: 1112, w: 780, h: 746 };
 // 테이프 양 끝을 찢은 듯한 톱니 모양
 const TAPE_EDGE = (() => {
   const n = 5;
@@ -238,7 +238,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
     { kind: "share", label: "공유" },
     { kind: "follow", label: "팔로우" },
   ];
-  const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%)";
+  const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%), linear-gradient(to bottom, #000 86%, transparent 100%)";
 
   return (
     <AbsoluteFill style={{ background: BG }}>
@@ -346,11 +346,11 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
       {/* 선생님: 누끼(투명 PNG 연속 장면)를 왼쪽 아래에. 몸은 화면 아래 밖으로 이어지고 얼굴은 릴스 캡션·버튼 위에 온다 */}
       <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
-      <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: sideFade, maskImage: sideFade }} />
+      <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: sideFade, maskImage: sideFade, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />
       <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
 
       {/* 프로필 말풍선: 얼굴 왼쪽, 손글씨 */}
-      <div style={{ position: "absolute", left: 30, top: 1196, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
+      <div style={{ position: "absolute", left: 34, top: 1222, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
         <div style={{ transform: "rotate(-4deg)", padding: "14px 24px 16px", borderRadius: 30, background: "#fff", color: "#16161A", fontFamily: HAND, whiteSpace: "nowrap", textAlign: "center", boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}>
           <div style={{ fontSize: 31, lineHeight: 1.15, color: "#55555C" }}>{PROFILE[0]}</div>
           <div style={{ fontSize: 50, lineHeight: 1.1 }}>{PROFILE[1]}</div>
