@@ -238,12 +238,11 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
   const center: React.CSSProperties = { position: "absolute", left: 0, width: 1080, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap", textAlign: "center" };
   const endingOn = frame >= fEnding - 2 && frame < fCards;
-  const cardsOn = frame >= fCards && frame < fCta;
   const ctaOn = frame >= fCta;
   const CTA: { kind: "follow" | "save" | "share"; label: string; why: string }[] = [
     { kind: "save", label: "저장", why: "다시 보고 싶다면" },
     { kind: "share", label: "공유", why: "친구와 함께 보고 싶다면" },
-    { kind: "follow", label: "팔로우", why: "다른 시리즈도 계속 보고 싶다면" },
+    { kind: "follow", label: "팔로우", why: "다음 편이 궁금하면" },
   ];
   const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%), linear-gradient(to bottom, #000 86%, transparent 100%)";
 
@@ -330,15 +329,9 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
               <Rich text={t} />
             </div>
           ))}
-        </div>
-      ) : null}
-
-      {/* 끝 카드 1: 정답은 캡션에 / 팔로우 */}
-      {cardsOn ? (
-        <div style={{ ...center, top: 470, gap: 34 }}>
-          <div style={{ fontSize: 60, lineHeight: 1.2, color: "rgba(255,255,255,.85)", ...rise(frame, fCards, 8) }}>정답은 캡션에</div>
-          <div style={{ fontSize: 80, lineHeight: 1.2, ...rise(frame, fCards + 6, 10, 40) }}>
-            다음 편이 궁금하면 <span style={{ color: ACCENT }}>팔로우</span>
+          {/* 손글씨 메모: 정답은 캡션에 */}
+          <div style={{ marginTop: 34, fontFamily: HAND, fontSize: 76, lineHeight: 1.2, color: ACCENT, transform: "rotate(-3deg)", ...pop(frame, fEnding + 4 + ep.ending.length * 5 + 8, 10) }}>
+            <div style={{ transform: "rotate(-3deg)" }}>정답은 캡션에!</div>
           </div>
         </div>
       ) : null}
