@@ -191,7 +191,7 @@ const SMALL = { top: 236, height: 336 };
 export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const frame = useCurrentFrame();
   const ep = EPISODES[id];
-  const { marks, layout } = TIMING[id];
+  const { marks, layout, frames: total } = TIMING[id];
   const [handle] = useState(() => delayRender("WrongReel 폰트·글자 폭"));
   const measure = useRef<HTMLDivElement>(null);
   const [widths, setWidths] = useState<number[] | null>(null);
@@ -348,6 +348,15 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       <div style={{ position: "absolute", left: CAM.x - 120, top: CAM.y + 40, width: CAM.w + 240, height: CAM.h, background: "radial-gradient(closest-side, rgba(255,255,255,.10), rgba(255,255,255,0))" }} />
       <Img src={staticFile(`wrong-reel/${id}/${String(frame + 1).padStart(5, "0")}.png`)} style={{ position: "absolute", left: CAM.x, top: CAM.y, width: CAM.w, height: CAM.h, WebkitMaskImage: sideFade, maskImage: sideFade, WebkitMaskComposite: "source-in", maskComposite: "intersect" }} />
       <Audio src={staticFile(`wrong-reel/${id}.mp4`)} />
+      {/* 배경음악: 말하는 동안은 아주 작게, 끝 카드에서 조금 키우고 마지막에 줄임 */}
+      <Audio
+        src={staticFile(config.bgm.file)}
+        volume={(fr) =>
+          interpolate(fr, [0, 12], [0, 1], clamp) *
+          interpolate(fr, [fCards - 6, fCards + 14], [config.bgm.volume, config.bgm.endVolume], clamp) *
+          interpolate(fr, [total - 24, total - 1], [1, 0], clamp)
+        }
+      />
 
       {/* 프로필 말풍선: 얼굴 왼쪽, 손글씨 */}
       <div style={{ position: "absolute", left: 34, top: 1222, transformOrigin: "right bottom", ...pop(frame, 10, 10) }}>
