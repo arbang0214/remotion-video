@@ -75,7 +75,7 @@ S_PITCH, S_SIZE = 100, 84
 
 def layout(ep):
     # 시험지 아이콘 줄이 맨 위에 붙는 편은 그만큼 아래에서 시작
-    return {"left": LEFT, "solTop": SOL_TOP + (48 if ep.get("sheets") else 0), "solPitch": S_PITCH}
+    return {"left": LEFT, "solTop": SOL_TOP + (70 if ep.get("sheets") else 0), "solPitch": S_PITCH}
 
 
 TOOL = Path("/Users/kk/dev/remotion-video/source/caption_motion/caption-motion-seqc")

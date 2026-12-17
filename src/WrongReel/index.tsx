@@ -147,8 +147,35 @@ const SheetIcon: React.FC = () => (
   </svg>
 );
 
-const SHEETS_H = 204;
-const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks }> = ({ sheets, frame, marks }) => {
+const SHEETS_H = 226;
+/** 색연필로 친 동그라미: 끝이 살짝 겹치게 한 바퀴, 두 번 그은 듯 겹선 + 거친 결. draw 0→1 로 그려진다 */
+const PencilCircle: React.FC<{ draw: number; seed: number; w: number; h: number }> = ({ draw, seed, w, h }) => {
+  // 실제 픽셀 크기로 그린다(가로·세로 비율이 달라도 선 굵기가 고르게)
+  const px = 26;
+  const py = 22;
+  const W = w + px * 2;
+  const H = h + py * 2;
+  const X = (v: number) => ((v * W) / 100).toFixed(1);
+  const Y = (v: number) => ((v * H) / 100).toFixed(1);
+  const d = `M${X(26)} ${Y(8)} C ${X(58)} ${Y(-4)}, ${X(100)} ${Y(8)}, ${X(98)} ${Y(48)} C ${X(96)} ${Y(92)}, ${X(58)} ${Y(101)}, ${X(32)} ${Y(97)} C ${X(5)} ${Y(93)}, ${X(-1)} ${Y(68)}, ${X(3)} ${Y(42)} C ${X(7)} ${Y(13)}, ${X(38)} ${Y(1)}, ${X(68)} ${Y(9)}`;
+  const line = (extra: React.SVGProps<SVGPathElement>) => (
+    <path d={d} pathLength={1} fill="none" strokeLinecap="round" strokeDasharray="1 1" strokeDashoffset={1 - draw} style={{ stroke: ACCENT }} {...extra} />
+  );
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", left: -px, top: -py, overflow: "visible" }}>
+      <filter id={`pencil${seed}`} filterUnits="userSpaceOnUse" x={-20} y={-20} width={W + 40} height={H + 40}>
+        <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves={2} seed={seed} result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale={5} />
+      </filter>
+      <g filter={`url(#pencil${seed})`}>
+        {line({ strokeWidth: 6, opacity: 0.95 })}
+        {line({ strokeWidth: 3.5, opacity: 0.55, transform: `translate(2 3) rotate(1.1 ${W / 2} ${H / 2})` })}
+      </g>
+    </svg>
+  );
+};
+
+const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks; count?: number }> = ({ sheets, frame, marks, count = 0 }) => {
   const on = (a: string, b: string) => {
     const f0 = marks[a] * FPS;
     const f1 = marks[b] * FPS;
@@ -169,12 +196,21 @@ const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks }> = ({ sh
               transform: `scale(${1 + 0.04 * glow[i]})`,
             }}
           >
-            <div style={{ display: "flex", gap: 12 }}>
+            <div style={{ position: "relative", display: "flex", gap: 12 }}>
               {Array.from({ length: g.n }).map((_, k) => (
                 <SheetIcon key={k} />
               ))}
+              {/* 첫 컷: 묶음마다 색연필 동그라미 + 몇 명인지 손글씨 */}
+              {count > 0 ? (
+                <div style={{ position: "absolute", inset: 0, opacity: count }}>
+                  <PencilCircle seed={3 + i * 4} w={g.n * 84 + (g.n - 1) * 12} h={108} draw={interpolate(frame, [12 + i * 9, 26 + i * 9], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) })} />
+                  <div style={{ position: "absolute", left: 0, right: 0, top: -88, textAlign: "center", fontFamily: HAND, fontSize: 56, lineHeight: 1, color: ACCENT, whiteSpace: "nowrap", transform: `rotate(${i ? 3 : -4}deg)`, opacity: interpolate(frame, [24 + i * 9, 30 + i * 9], [0, 1], clamp) }}>
+                    {g.n}명
+                  </div>
+                </div>
+              ) : null}
             </div>
-            <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+            <div style={{ marginTop: 36, display: "flex", alignItems: "center", gap: 12, fontFamily: CUTE, whiteSpace: "nowrap" }}>
               <span style={{ width: 44, height: 44, borderRadius: 22, background: "rgba(255,255,255,.16)", color: "#fff", fontSize: 26, lineHeight: "46px", textAlign: "center" }}>{g.name}</span>
               <span style={{ fontSize: 40, lineHeight: 1.1, color: "#fff" }}>{g.label}</span>
             </div>
@@ -291,7 +327,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
       <div style={{ opacity: stackOut }}>
         {ep.sheets && sheetsBig ? (
           <div style={{ position: "absolute", left: SMALL.left - 18, top: sheetsBig.top + (SMALL.top - sheetsBig.top) * shrink, transformOrigin: "left top", transform: `scale(${sheetsBig.scale + (1 - sheetsBig.scale) * shrink})` }}>
-            <Sheets sheets={ep.sheets} frame={frame} marks={marks} />
+            <Sheets sheets={ep.sheets} frame={frame} marks={marks} count={1 - shrink} />
           </div>
         ) : null}
         <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: bigOut, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
