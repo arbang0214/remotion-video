@@ -347,7 +347,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const small = ep.problemSmall ?? ep.problem;
   const bigW = (widths ?? []).slice(0, ep.problem.length);
   const smallW = (widths ?? []).slice(ep.problem.length);
-  const bigWidth = ep.figure ? 620 : BIG.width; // 캐릭터가 오른쪽에 서는 편은 글을 좁게
+  const bigWidth = BIG.width;
   const sizes = (bigW.length ? bigW : ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * bigWidth) / Math.max(w, 1)));
   // 작은 문제 글: 두 줄을 같은 크기로, 가장 긴 줄이 가로 폭에 맞게
   const smallSize = Math.min(SMALL.maxFont, (100 * SMALL.width) / Math.max(1, ...smallW));
@@ -501,7 +501,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         </div>
       ) : null}
 
-      {/* 키 캐릭터: 처음 키 → 틀린 계산대로면 쭉 늘어남 → 원래대로 → 맞는 키 */}
+      {/* 키 캐릭터: 엑스표가 끝난 뒤(설명 시작)부터 등장. 처음 키 → 틀린 계산대로면 쭉 늘어남 → 원래대로 → 맞는 키 */}
       {ep.figure && frame < fEnding + 8
         ? (() => {
             const fg = ep.figure;
@@ -515,7 +515,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
             const tall = frame >= fTall && frame < fBack + 6;
             const wob = tall ? Math.sin((frame - fTall) * 0.5) * 2.2 * interpolate(frame, [fTall, fTall + 30], [1, 0.35], clamp) : 0;
             return (
-              <div style={{ position: "absolute", inset: 0, opacity: Math.min(interpolate(frame, [8, 18], [0, 1], clamp), interpolate(frame, [fEnding - 4, fEnding + 6], [1, 0], clamp)) }}>
+              <div style={{ position: "absolute", inset: 0, opacity: Math.min(interpolate(frame, [fX + 32, fX + 40], [0, 1], clamp), interpolate(frame, [fEnding - 4, fEnding + 6], [1, 0], clamp)), transform: `translateY(${interpolate(frame, [fX + 32, fX + 42], [30, 0], { ...clamp, easing: ease })}px)` }}>
                 <Figure cm={cm} max={fg.wrong} mood={tall ? "shock" : frame >= fRight ? "happy" : "normal"} labelColor={tall ? WRONG : frame >= fRight ? ACCENT : "#fff"} wobble={wob} />
               </div>
             );
