@@ -221,6 +221,9 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const sizes = (bigW.length ? bigW : ep.problem.map(() => 600)).map((w) => Math.min(BIG.maxFont, (100 * BIG.width) / Math.max(w, 1)));
   // 작은 문제 글: 두 줄을 같은 크기로, 가장 긴 줄이 가로 폭에 맞게
   const smallSize = Math.min(SMALL.maxFont, (100 * SMALL.width) / Math.max(1, ...smallW));
+  const smallLh = small.map((t) => (FRACTION.test(t) ? 1.56 : 1.3));
+  // 판정 줄은 작은 문제 글 바로 아래(두 줄일 때 자리인 verdictTop 을 넘지 않게)
+  const verdictTop = Math.min(SMALL.verdictTop, SMALL.top + smallLh.reduce((a, x) => a + x * smallSize, 0) + 26);
   // 분수가 든 줄은 분수 높이만큼 줄 높이를 늘린다
   const lhs = ep.problem.map((t) => (FRACTION.test(t) ? 1.56 : BIG.lh));
   const bigH = sizes.reduce((a, x, i) => a + x * lhs[i], 0);
@@ -275,13 +278,13 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
         {/* 작아진 문제 글: 맨 위 2줄 */}
         <div style={{ position: "absolute", left: SMALL.left, top: SMALL.top, opacity: dim, fontFamily: CUTE, fontSize: smallSize, color: "#fff", whiteSpace: "pre" }}>
           {small.map((t, i) => (
-            <div key={i} style={{ lineHeight: FRACTION.test(t) ? 1.56 : 1.3, ...rise(frame, fX + 6 + i * 3, 9, 30) }}>
+            <div key={i} style={{ lineHeight: smallLh[i], ...rise(frame, fX + 6 + i * 3, 9, 30) }}>
               <Rich text={t} />
             </div>
           ))}
         </div>
         {/* 판정: 틀린 값 취소선 → 맞는 값 */}
-        <div style={{ position: "absolute", left: SMALL.left, top: SMALL.verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+        <div style={{ position: "absolute", left: SMALL.left, top: verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
           <div style={{ position: "relative", fontSize: 76, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 12) }}>
             {ep.verdict.wrong}
             <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -4, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
