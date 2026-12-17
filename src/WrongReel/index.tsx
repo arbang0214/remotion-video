@@ -245,7 +245,7 @@ const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
 // 문제 글: 첫 컷에서는 줄마다 가로 폭에 맞춰 크게(화면 위쪽을 거의 채움), 판정("아닙니다")부터는 왼쪽 위로 작게 올라간다
 /** 키 캐릭터(3편): 눈금자 옆에 선 아이. cm 에 따라 몸통이 늘어난다. mood: 평소/놀람/뿌듯 */
 const FIG = { cx: 770, base: 1070, pxPerCm: 2.05, rulerX: 905 };
-const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "happy"; labelColor: string; wobble: number }> = ({ cm, max, mood, labelColor, wobble }) => {
+const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "happy"; labelColor: string; wobble: number; wave?: number }> = ({ cm, max, mood, labelColor, wobble, wave = 0 }) => {
   const H = cm * FIG.pxPerCm;
   const W = 220;
   const skin = "#F7D3B2";
@@ -287,7 +287,15 @@ const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "ha
         <rect x={112} y={H - 20} width={40} height={22} rx={11} fill="#F2F2F2" />
         {/* 팔 */}
         <path d={mood === "shock" ? `M70 ${torsoTop + 26}L30 ${torsoTop - 14}` : `M70 ${torsoTop + 26}L40 ${torsoTop + 88}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
-        <path d={mood === "shock" ? `M150 ${torsoTop + 26}L190 ${torsoTop - 14}` : mood === "happy" ? `M150 ${torsoTop + 26}L188 ${torsoTop - 6}` : `M150 ${torsoTop + 26}L180 ${torsoTop + 88}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
+        {mood === "happy" ? (
+          // 웃으면서 손 흔들기: 어깨를 축으로 팔이 좌우로
+          <g transform={`rotate(${wave} 150 ${torsoTop + 26})`}>
+            <path d={`M150 ${torsoTop + 26}L182 ${torsoTop - 34}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
+            <circle cx={184} cy={torsoTop - 40} r={15} fill={skin} />
+          </g>
+        ) : (
+          <path d={mood === "shock" ? `M150 ${torsoTop + 26}L190 ${torsoTop - 14}` : `M150 ${torsoTop + 26}L180 ${torsoTop + 88}`} stroke={skin} strokeWidth={20} strokeLinecap="round" />
+        )}
         {/* 바지·윗옷(늘어나는 부분) */}
         <rect x={68} y={legTop - 40} width={84} height={62} rx={20} fill="#46557A" />
         <rect x={62} y={torsoTop} width={96} height={Math.max(40, legTop - 22 - torsoTop)} rx={30} style={{ fill: ACCENT }} />
@@ -306,9 +314,20 @@ const Figure: React.FC<{ cm: number; max: number; mood: "normal" | "shock" | "ha
           </>
         ) : (
           <>
-            <circle cx={92} cy={56} r={5.5} fill="#2A2422" />
-            <circle cx={128} cy={56} r={5.5} fill="#2A2422" />
-            <path d={mood === "happy" ? "M94 74q16 18 32 0z" : "M98 76q12 10 24 0"} fill={mood === "happy" ? "#7A2E2E" : "none"} stroke="#2A2422" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+            {mood === "happy" ? null : (
+              <>
+                <circle cx={92} cy={56} r={5.5} fill="#2A2422" />
+                <circle cx={128} cy={56} r={5.5} fill="#2A2422" />
+              </>
+            )}
+            {mood === "happy" ? (
+              <>
+                <path d="M84 56q8 -9 16 0M120 56q8 -9 16 0" fill="none" stroke="#2A2422" strokeWidth={4.5} strokeLinecap="round" />
+                <path d="M92 72q18 22 36 0z" fill="#7A2E2E" stroke="#2A2422" strokeWidth={4} strokeLinejoin="round" />
+              </>
+            ) : (
+              <path d="M98 76q12 10 24 0" fill="none" stroke="#2A2422" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+            )}
           </>
         )}
       </svg>
@@ -355,9 +374,9 @@ const Money: React.FC<{ m: NonNullable<Episode["money"]>; frame: number; fAdd: n
           );
         })}
         {/* 처음 높이 */}
-        <path d={`M${COIN.cx - COIN.w / 2 - 20} ${topY(m.start) - COIN.ry + 4}h${COIN.w + 40}`} stroke="rgba(255,255,255,.75)" strokeWidth={4} strokeDasharray="12 9" strokeLinecap="round" opacity={lineOn} />
+        <path d={`M${COIN.cx - COIN.w / 2 - 20} ${topY(m.start) - COIN.ry + 4}h${COIN.w + 40}`} stroke={WRONG} strokeWidth={6} strokeDasharray="14 10" strokeLinecap="round" opacity={lineOn} />
       </svg>
-      <div style={{ position: "absolute", left: COIN.cx - COIN.w / 2 - 28 - 90, width: 90, textAlign: "right", top: topY(m.start) - COIN.ry - 12, fontFamily: HAND, fontSize: 34, lineHeight: 1, color: "rgba(255,255,255,.75)", opacity: lineOn }}>처음</div>
+      <div style={{ position: "absolute", left: COIN.cx - COIN.w / 2 - 28 - 90, width: 90, textAlign: "right", top: topY(m.start) - COIN.ry - 12, fontFamily: HAND, fontSize: 38, lineHeight: 1, color: "#fff", opacity: lineOn }}>처음</div>
       <div style={{ position: "absolute", left: COIN.cx - 160, width: 320, top: Math.min(liveTop, topY(m.start)) - COIN.ry - 74, textAlign: "center", fontFamily: HAND, fontSize: 54, lineHeight: 1, whiteSpace: "nowrap", color: done ? ACCENT : "#fff", textShadow: "0 0 10px #0A0A0A, 0 0 10px #0A0A0A" }}>
         {(count * m.unit).toLocaleString("en-US")}원
       </div>
@@ -573,7 +592,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
             const wob = tall ? Math.sin((frame - fTall) * 0.5) * 2.2 * interpolate(frame, [fTall, fTall + 30], [1, 0.35], clamp) : 0;
             return (
               <div style={{ position: "absolute", inset: 0, opacity: Math.min(interpolate(frame, [fX + 32, fX + 40], [0, 1], clamp), interpolate(frame, [fEnding - 4, fEnding + 6], [1, 0], clamp)), transform: `translateY(${interpolate(frame, [fX + 32, fX + 42], [30, 0], { ...clamp, easing: ease })}px)` }}>
-                <Figure cm={cm} max={fg.wrong} mood={tall ? "shock" : frame >= fRight ? "happy" : "normal"} labelColor={tall ? WRONG : frame >= fRight ? ACCENT : "#fff"} wobble={wob} />
+                <Figure cm={cm} max={fg.wrong} mood={tall ? "shock" : frame >= fRight ? "happy" : "normal"} labelColor={tall ? WRONG : frame >= fRight ? ACCENT : "#fff"} wobble={wob} wave={frame >= fRight ? Math.sin((frame - fRight) * 0.42) * 22 + 6 : 0} />
               </div>
             );
           })()
