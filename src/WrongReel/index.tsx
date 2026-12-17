@@ -11,14 +11,15 @@ export type WrongReelId = keyof typeof config.episodes;
 export const WRONG_REEL_IDS = Object.keys(config.episodes) as WrongReelId[];
 
 type Marks = Record<string, number>;
-type Layout = { left: number; sheetsTop?: number; solTop: number; solPitch: number };
+type Layout = { left: number; solTop: number; solPitch: number };
 type Timing = { frames: number; duration: number; marks: Marks; layout: Layout };
 type Sheet = { n: number; label: string; name: string };
 type Episode = {
+  accent?: string;
   problem: string[];
   /** 판정부터 맨 위에 작게 붙는 2줄짜리 문제 글 */
   problemSmall?: string[];
-  verdict: { wrong: string; right: string | null };
+  verdict: { wrong: string; right: string | null; scale?: number };
   solution: string[];
   ending: string[];
   sheets?: Sheet[];
@@ -32,7 +33,8 @@ export const wrongReelFrames = (id: WrongReelId) => TIMING[id].frames;
 
 const FONT = "Pretendard";
 const BG = "#0A0A0A";
-const ACCENT = config.accent;
+// 강조색은 편마다 다르다(편 설정의 accent, 없으면 공통값) → 맨 바깥에서 --accent 로 내려 준다
+const ACCENT = "var(--accent)";
 const WRONG = config.wrong;
 const FPS = config.fps;
 // 선생님 누끼 자리: 왼쪽 아래. 얼굴(대략 y 1180~1500)이 릴스 계정명·캡션(y 1545 아래)에 가리지 않는 높이
@@ -84,9 +86,24 @@ const Frac: React.FC<{ n: string; d: string }> = ({ n, d }) => (
   </span>
 );
 
-/** 글자 조각: `3/4` 는 세로 분수로, 화살표(→)는 글씨체에 없어서 직접 그린다 */
+/** 글자 조각: `3/4` 는 세로 분수로, 화살표(→)·곱하기(×)·나누기(÷)는 글씨체에 없어서 직접 그린다 */
 const plain = (text: string) =>
-  text.split(/(\d+\/\d+|→)/).map((t, k) => {
+  text.split(/(\d+\/\d+|→|×|÷)/).map((t, k) => {
+    if (t === "×" || t === "÷") {
+      return (
+        <svg key={k} width="0.62em" height="0.62em" viewBox="0 0 60 60" style={{ display: "inline-block", verticalAlign: "-0.02em" }}>
+          {t === "×" ? (
+            <path d="M12 12l36 36M48 12L12 48" fill="none" stroke="currentColor" strokeWidth={11} strokeLinecap="round" />
+          ) : (
+            <>
+              <path d="M8 30h44" fill="none" stroke="currentColor" strokeWidth={11} strokeLinecap="round" />
+              <circle cx={30} cy={10} r={7} fill="currentColor" />
+              <circle cx={30} cy={50} r={7} fill="currentColor" />
+            </>
+          )}
+        </svg>
+      );
+    }
     if (t === "→") {
       return (
         <svg key={k} width="0.9em" height="0.7em" viewBox="0 0 90 70" style={{ display: "inline-block", verticalAlign: "-0.02em" }}>
@@ -130,7 +147,8 @@ const SheetIcon: React.FC = () => (
   </svg>
 );
 
-const Sheets: React.FC<{ sheets: Sheet[]; top: number; left: number; frame: number; marks: Marks }> = ({ sheets, top, left, frame, marks }) => {
+const SHEETS_H = 204;
+const Sheets: React.FC<{ sheets: Sheet[]; frame: number; marks: Marks }> = ({ sheets, frame, marks }) => {
   const on = (a: string, b: string) => {
     const f0 = marks[a] * FPS;
     const f1 = marks[b] * FPS;
@@ -138,7 +156,7 @@ const Sheets: React.FC<{ sheets: Sheet[]; top: number; left: number; frame: numb
   };
   const glow = [on("ga0", "ga1"), on("na0", "na1")];
   return (
-    <div style={{ position: "absolute", left: left - 18, top, display: "flex", alignItems: "flex-start", gap: 14, ...rise(frame, 0) }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 14, ...rise(frame, 0) }}>
       {sheets.map((g, i) => (
         <React.Fragment key={g.name}>
           {i > 0 ? <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 60, lineHeight: "140px", color: "rgba(255,255,255,.55)" }}>+</div> : null}
@@ -146,8 +164,8 @@ const Sheets: React.FC<{ sheets: Sheet[]; top: number; left: number; frame: numb
             style={{
               padding: "16px 18px 14px",
               borderRadius: 22,
-              border: `4px solid rgba(224,165,38,${glow[i]})`,
-              background: `rgba(224,165,38,${0.14 * glow[i]})`,
+              border: `4px solid color-mix(in srgb, var(--accent) ${glow[i] * 100}%, transparent)`,
+              background: `color-mix(in srgb, var(--accent) ${14 * glow[i]}%, transparent)`,
               transform: `scale(${1 + 0.04 * glow[i]})`,
             }}
           >
@@ -156,9 +174,9 @@ const Sheets: React.FC<{ sheets: Sheet[]; top: number; left: number; frame: numb
                 <SheetIcon key={k} />
               ))}
             </div>
-            <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, fontFamily: FONT, whiteSpace: "nowrap" }}>
-              <span style={{ width: 44, height: 44, borderRadius: 22, background: "rgba(255,255,255,.16)", color: "#fff", fontWeight: 700, fontSize: 28, lineHeight: "44px", textAlign: "center" }}>{g.name}</span>
-              <span style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.1, color: "#fff" }}>{g.label}</span>
+            <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 12, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+              <span style={{ width: 44, height: 44, borderRadius: 22, background: "rgba(255,255,255,.16)", color: "#fff", fontSize: 26, lineHeight: "46px", textAlign: "center" }}>{g.name}</span>
+              <span style={{ fontSize: 40, lineHeight: 1.1, color: "#fff" }}>{g.label}</span>
             </div>
           </div>
         </React.Fragment>
@@ -168,7 +186,7 @@ const Sheets: React.FC<{ sheets: Sheet[]; top: number; left: number; frame: numb
 };
 
 const CtaIcon: React.FC<{ kind: "follow" | "save" | "share" }> = ({ kind }) => {
-  const s = { fill: "none", stroke: ACCENT, strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  const s = { fill: "none", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round", style: { stroke: ACCENT } } as const;
   return (
     <svg width={110} height={110} viewBox="0 0 100 100">
       {kind === "follow" ? (
@@ -215,6 +233,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const fX = f("x");
 
   // 줄마다 글자 크기: 100px 로 잰 폭을 가로 폭에 맞춤(너무 짧은 줄은 maxFont 까지만)
+  const sheetsSmallH = ep.sheets ? SHEETS_H : 0;
   const small = ep.problemSmall ?? ep.problem;
   const bigW = (widths ?? []).slice(0, ep.problem.length);
   const smallW = (widths ?? []).slice(ep.problem.length);
@@ -223,11 +242,14 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const smallSize = Math.min(SMALL.maxFont, (100 * SMALL.width) / Math.max(1, ...smallW));
   const smallLh = small.map((t) => (FRACTION.test(t) ? 1.56 : 1.3));
   // 판정 줄은 작은 문제 글 바로 아래(두 줄일 때 자리인 verdictTop 을 넘지 않게)
-  const verdictTop = Math.min(SMALL.verdictTop, SMALL.top + smallLh.reduce((a, x) => a + x * smallSize, 0) + 26);
+  const smallTextH = smallLh.reduce((a, x) => a + x * smallSize, 0);
+  const verdictTop = Math.min(SMALL.verdictTop + sheetsSmallH, SMALL.top + sheetsSmallH + smallTextH + (smallTextH ? 26 : 14));
   // 분수가 든 줄은 분수 높이만큼 줄 높이를 늘린다
   const lhs = ep.problem.map((t) => (FRACTION.test(t) ? 1.56 : BIG.lh));
   const bigH = sizes.reduce((a, x, i) => a + x * lhs[i], 0);
-  const bigTop = BIG.top + Math.max(0, (BIG.height - bigH) / 2);
+  const sheetsBig = ep.sheets ? { scale: 1.5, top: 330 } : null; // 첫 컷의 시험지 줄(크게)
+  const bigArea = sheetsBig ? { top: sheetsBig.top + SHEETS_H * sheetsBig.scale + 50, height: 380 } : { top: BIG.top, height: BIG.height };
+  const bigTop = bigArea.top + Math.max(0, (bigArea.height - bigH) / 2);
   const smallScale = 0.55;
   const shrink = interpolate(frame, [fX, fX + 14], [0, 1], { ...clamp, easing: Easing.bezier(0.5, 0, 0.2, 1) });
   const pScale = 1 + (smallScale - 1) * shrink;
@@ -250,7 +272,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
   const sideFade = "linear-gradient(to right, transparent 0%, #000 9%, #000 86%, transparent 99%), linear-gradient(to bottom, #000 86%, transparent 100%)";
 
   return (
-    <AbsoluteFill style={{ background: BG }}>
+    <AbsoluteFill style={{ background: BG, ["--accent" as string]: ep.accent ?? config.accent }}>
       {/* 글자 폭 재는 자리(보이지 않음) */}
       <div ref={measure} style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", fontFamily: CUTE, fontSize: 100, whiteSpace: "nowrap" }}>
         {[...ep.problem, ...small].map((t, i) => (
@@ -262,12 +284,16 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
 
       {/* 시리즈 제목: 마스킹 테이프를 붙인 느낌 */}
       <div style={{ position: "absolute", left: 40, top: 116, transform: "rotate(-2.2deg)", transformOrigin: "left center", filter: "drop-shadow(0 5px 8px rgba(0,0,0,.5))" }}>
-        <div style={{ padding: "13px 44px 11px", background: `repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, rgba(255,255,255,0) 3px 9px), linear-gradient(180deg, #EDB73A, ${ACCENT})`, clipPath: TAPE_EDGE, fontFamily: CUTE, fontSize: 46, lineHeight: 1.2, color: "#1B1710", whiteSpace: "nowrap" }}>{config.strip}</div>
+        <div style={{ padding: "13px 44px 11px", background: `repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 3px, rgba(255,255,255,0) 3px 9px), linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent))`, clipPath: TAPE_EDGE, fontFamily: CUTE, fontSize: 46, lineHeight: 1.2, color: "#1B1710", whiteSpace: "nowrap" }}>{config.strip}</div>
       </div>
 
       {/* 문제 + 판정 */}
       <div style={{ opacity: stackOut }}>
-        {ep.sheets && layout.sheetsTop !== undefined ? <Sheets sheets={ep.sheets} top={layout.sheetsTop} left={layout.left} frame={frame} marks={marks} /> : null}
+        {ep.sheets && sheetsBig ? (
+          <div style={{ position: "absolute", left: SMALL.left - 18, top: sheetsBig.top + (SMALL.top - sheetsBig.top) * shrink, transformOrigin: "left top", transform: `scale(${sheetsBig.scale + (1 - sheetsBig.scale) * shrink})` }}>
+            <Sheets sheets={ep.sheets} frame={frame} marks={marks} />
+          </div>
+        ) : null}
         <div style={{ position: "absolute", left: BIG.left, top: pTop, transformOrigin: "left top", transform: `scale(${pScale})`, opacity: bigOut, fontFamily: CUTE, color: "#fff", whiteSpace: "nowrap" }}>
           {ep.problem.map((t, i) => (
             <div key={i} style={{ fontSize: sizes[i], lineHeight: lhs[i], height: sizes[i] * lhs[i], ...rise(frame, i * 4, 10, 40) }}>
@@ -276,7 +302,7 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
           ))}
         </div>
         {/* 작아진 문제 글: 맨 위 2줄 */}
-        <div style={{ position: "absolute", left: SMALL.left, top: SMALL.top, opacity: dim, fontFamily: CUTE, fontSize: smallSize, color: "#fff", whiteSpace: "pre" }}>
+        <div style={{ position: "absolute", left: SMALL.left, top: SMALL.top + sheetsSmallH, opacity: dim, fontFamily: CUTE, fontSize: smallSize, color: "#fff", whiteSpace: "pre" }}>
           {small.map((t, i) => (
             <div key={i} style={{ lineHeight: smallLh[i], ...rise(frame, fX + 6 + i * 3, 9, 30) }}>
               <Rich text={t} />
@@ -284,9 +310,9 @@ export const WrongReel: React.FC<{ id: WrongReelId }> = ({ id }) => {
           ))}
         </div>
         {/* 판정: 틀린 값 취소선 → 맞는 값 */}
-        <div style={{ position: "absolute", left: SMALL.left, top: verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap" }}>
+        <div style={{ position: "absolute", left: SMALL.left, top: verdictTop, height: 140, display: "flex", alignItems: "center", gap: 44, opacity: dim, fontFamily: CUTE, whiteSpace: "nowrap", transformOrigin: "left center", transform: `scale(${ep.verdict.scale ?? 1})` }}>
           <div style={{ position: "relative", fontSize: 76, lineHeight: 1.2, color: WRONG, ...pop(frame, fX + 12) }}>
-            {ep.verdict.wrong}
+            {plain(ep.verdict.wrong)}
             <div style={{ position: "absolute", left: -8, right: -8, top: "50%", height: 9, marginTop: -4, borderRadius: 5, background: WRONG, transformOrigin: "left center", transform: `scaleX(${strike})` }} />
           </div>
           {ep.verdict.right ? <div style={{ fontSize: 116, lineHeight: 1.15, color: ACCENT, ...pop(frame, Math.max(f("correct"), fX + 22), 11) }}>{ep.verdict.right}</div> : null}

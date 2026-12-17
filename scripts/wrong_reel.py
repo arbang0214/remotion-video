@@ -74,7 +74,8 @@ S_PITCH, S_SIZE = 100, 84
 
 
 def layout(ep):
-    return {"left": LEFT, "solTop": SOL_TOP, "solPitch": S_PITCH}
+    # 시험지 아이콘 줄이 맨 위에 붙는 편은 그만큼 아래에서 시작
+    return {"left": LEFT, "solTop": SOL_TOP + (48 if ep.get("sheets") else 0), "solPitch": S_PITCH}
 
 
 TOOL = Path("/Users/kk/dev/remotion-video/source/caption_motion/caption-motion-seqc")
@@ -113,7 +114,7 @@ def subs(name, ep, marks):
             row(ts[i + 1], last, plain, "cut", DIM)
             row(last, end, text, "cut")
     doc = {"video": str(base), "size": "9:16", "safe": False, "autoSpeed": False, "showFx": False,
-           "style": {"font": HAND, "weight": 400, "size": S_SIZE, "color": "#FFFFFF", "accent": CFG["accent"],
+           "style": {"font": HAND, "weight": 400, "size": S_SIZE, "color": "#FFFFFF", "accent": ep.get("accent", CFG["accent"]),
                      "neg": CFG["wrong"], "shadow": "none"},
            "lines": lines}
     j = TOOL / "my" / f"wrong_{name}.json"
