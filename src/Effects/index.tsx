@@ -21,7 +21,8 @@ const { fontFamily: HAND } = loadFont();
 
 export const DEFAULT_INK = "#22242A";
 export const DEFAULT_ACCENT = "#BEDE54";
-const CROSS_RED = "#E5564B";
+const CRAYON_RED = "#E8483F";
+const CRAYON_PINK = "#F2679B";
 const CLAMP = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 const prog = (t: number, start: number, dur: number) =>
@@ -58,12 +59,11 @@ const line = (color: string, width: number) => ({
 const wipe = (p: number, fromRight = false): string | undefined =>
   p >= 1 ? undefined : fromRight ? `inset(-60px -60px -60px ${(1 - p) * 100}%)` : `inset(-60px ${(1 - p) * 100}% -60px -60px)`;
 
-const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; ink: string; accent: string; color?: string }> = ({
+const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; accent: string; color?: string }> = ({
   kind,
   p,
   seed,
   chars,
-  ink,
   accent,
   color,
 }) => {
@@ -102,35 +102,45 @@ const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; i
     const d = `M8,${12 + r(1, 4)} C40,${-22 + r(2, 5)} 112,${-8 + r(3, 5)} 108,52 C104,${118 + r(4, 5)} 4,${122 + r(5, 5)} -8,58 C-14,${14 + r(6, 5)} 30,${-10 + r(7, 4)} 66,${-6 + r(8, 4)}`;
     const mask = p >= 1 ? undefined : `conic-gradient(from -70deg, #000 ${p * 380}deg, transparent ${p * 380}deg)`;
     return (
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: "-22%", top: "-28%", width: "144%", height: "156%", maskImage: mask, WebkitMaskImage: mask }}>
-        <g transform="translate(14 15) scale(0.72)">
-          <path d={d} {...line(color ?? ink, 5)} />
-        </g>
-      </svg>
+      <div style={{ ...box, left: "-22%", top: "-28%", width: "144%", height: "156%", maskImage: mask, WebkitMaskImage: mask }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
+          <g transform="translate(14 15) scale(0.72)">
+            <path d={d} {...line(color ?? CRAYON_PINK, 10)} />
+          </g>
+        </svg>
+      </div>
     );
   }
   if (kind === "cross") {
+    // 빨간 크레파스 엑스 — 글자 덩어리 전체(여러 줄이어도) 위에 크게 하나
     const a = interpolate(p, [0, 0.5], [0, 1], CLAMP);
     const b = interpolate(p, [0.5, 1], [0, 1], CLAMP);
-    const st: React.CSSProperties = { ...box, left: "-3%", top: "-8%", width: "106%", height: "116%" };
+    const st: React.CSSProperties = { ...box, left: "-4%", top: "-6%", width: "108%", height: "112%" };
+    const sv: React.CSSProperties = { ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" };
     return (
       <>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...st, clipPath: wipe(a) }}>
-          <path d={`M${2 + r(1, 2)},${6 + r(2, 5)} L${98 + r(3, 2)},${94 + r(4, 5)}`} {...line(color ?? CROSS_RED, 8)} />
-        </svg>
-        {b > 0 ? (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...st, clipPath: wipe(b, true) }}>
-            <path d={`M${98 + r(5, 2)},${8 + r(6, 5)} L${3 + r(7, 2)},${95 + r(8, 5)}`} {...line(color ?? CROSS_RED, 8)} />
+        <div style={{ ...st, clipPath: wipe(a) }}>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={sv}>
+            <path d={`M${2 + r(1, 2)},${6 + r(2, 5)} Q${48 + r(9, 4)},${46 + r(10, 4)} ${98 + r(3, 2)},${94 + r(4, 5)}`} {...line(color ?? CRAYON_RED, 14)} />
           </svg>
+        </div>
+        {b > 0 ? (
+          <div style={{ ...st, clipPath: wipe(b, true) }}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={sv}>
+              <path d={`M${98 + r(5, 2)},${8 + r(6, 5)} Q${53 + r(11, 4)},${52 + r(12, 4)} ${3 + r(7, 2)},${95 + r(8, 5)}`} {...line(color ?? CRAYON_RED, 14)} />
+            </svg>
+          </div>
         ) : null}
       </>
     );
   }
-  // check: 조각 오른쪽에 체크 표시(높이 기준 정사각형 칸)
+  // check: 조각 오른쪽에 빨간 크레파스 체크(높이 기준 정사각형 칸)
   return (
-    <svg viewBox="0 0 100 100" style={{ ...box, left: "100%", top: "-8%", height: "110%", marginLeft: "0.25em", clipPath: wipe(p) }}>
-      <path d={`M${10 + r(1, 3)},${52 + r(2, 4)} L${38 + r(3, 3)},${82 + r(4, 3)} L${92 + r(5, 3)},${14 + r(6, 4)}`} {...line(color ?? ink, 8)} />
-    </svg>
+    <div style={{ ...box, left: "100%", top: "-14%", height: "118%", aspectRatio: "1 / 1", marginLeft: "0.22em", clipPath: wipe(p) }}>
+      <svg viewBox="0 0 100 100" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
+        <path d={`M${8 + r(1, 3)},${50 + r(2, 4)} Q${24 + r(7, 3)},${62 + r(8, 3)} ${36 + r(3, 3)},${84 + r(4, 3)} Q${58 + r(9, 4)},${40 + r(10, 4)} ${96 + r(5, 3)},${8 + r(6, 4)}`} {...line(color ?? CRAYON_RED, 12)} />
+      </svg>
+    </div>
   );
 };
 
@@ -171,6 +181,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
         isolation: "isolate",
       }}
     >
+      {item.mark === "cross" ? <Mark kind="cross" p={markP} seed={`${id}-x`} chars={0} accent={accent} color={item.markColor} /> : null}
       {lines.map((line, i) => {
         const p = prog(t, starts[i], lineDur(line));
         const parts = line.split(/(\[\[.*?\]\])/g).filter(Boolean);
@@ -190,7 +201,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
               const seed = `${id}-${segNo++}`;
               return (
                 <span key={j} style={{ position: "relative", display: "inline-block" }}>
-                  {item.mark ? <Mark kind={item.mark} p={markP} seed={seed} chars={inner.length} ink={ink} accent={accent} color={item.markColor} /> : null}
+                  {item.mark && item.mark !== "cross" ? <Mark kind={item.mark} p={markP} seed={seed} chars={inner.length} accent={accent} color={item.markColor} /> : null}
                   {inner}
                 </span>
               );
