@@ -47,7 +47,7 @@ description: 완성된 영상(쇼츠 9:16·롱폼 16:9)에 자막·모션 효과
 | a. 말소리 동기 자막 | 말하는 낱말을 따라 색이 바뀌는 자막 | `@remotion/captions` 의 `createTikTokStyleCaptions` + 자막 페이지 컴포넌트(공식 TikTok 템플릿의 `src/CaptionedVideo` 표시 부분만 참고 — 템플릿을 통째로 가져오지 않는다) |
 | b. 손그림 주석 | 밑줄·상자·동그라미·형광펜 | `@remotion/rough-notation` |
 | c. 선 그리기 | 선이 그려지듯 나타남 | `@remotion/paths` 의 `evolvePath()` |
-| d. 그림·도식 삽입 | 사용자가 준 PNG·SVG 를 지정한 시점·위치·크기로 | 범용 컴포넌트. 등장: 페이드 / 팝 / 한쪽에서 닦아내듯. 선으로 된 SVG 는 c 로 그려지듯. 옆에 말풍선·라벨 여러 개를 순서대로(한글 손글씨 글꼴, 왼쪽→오른쪽으로 드러남) |
+| d. 그림·도식 삽입 | 사용자가 준 PNG·SVG 를 지정한 시점·위치·크기로 | 범용 컴포넌트. 등장: 페이드 / 팝 / 한쪽에서 닦아내듯. 선으로 된 SVG 는 c 로 그려지듯. 옆에 말풍선·라벨 여러 개를 순서대로(한글 손글씨 글꼴 Gamja Flower, 왼쪽→오른쪽으로 드러남) |
 
 카탈로그에는 효과마다 **이름 / 어떤 상황에 쓰는지 / 받는 값(문구·시점·길이·색·위치) / 예시 요청문**을 적는다.
 
@@ -90,4 +90,4 @@ description: 완성된 영상(쇼츠 9:16·롱폼 16:9)에 자막·모션 효과
 | 영상별 효과 설정 | `effects/<영상 이름>.json` — "몇 초에 어떤 효과를 어떤 값으로" |
 | 그림 폴더 | `public/effects/<영상 이름>/` (`public/` 은 git 제외) |
 | 새로 넣을 패키지 | `@remotion/captions`, `@remotion/rough-notation`, `@remotion/paths`, `@remotion/layout-utils`, `@remotion/media-utils` — 모두 지금 쓰는 4.0.523 판이 있다 |
-| 글꼴 | 카페24 써라운드는 `shorts-remaster/fonts/` 에 있음. 한글 손글씨 글꼴은 정해야 함(롱폼 포스트잇은 Gaegu 를 씀) |
+| 글꼴 | 카페24 써라운드는 `shorts-remaster/fonts/` 에 있음. 말풍선·라벨의 한글 손글씨는 **Gamja Flower(감자꽃)** — 2026-12-20 사용자가 11종 견본(`out/손글씨_글꼴_후보.jpg`)에서 고름. `@remotion/google-fonts/GamjaFlower` 로 불러 쓴다(→·가운뎃점 같은 기호도 들어 있음). 롱폼 포스트잇의 Gaegu 와는 다른 글꼴이다 |
