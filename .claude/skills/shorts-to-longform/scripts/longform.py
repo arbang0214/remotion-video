@@ -32,6 +32,9 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   hook        (선택) {"episode": 편 순번(1부터), "parts": [[시작, 끝]], "captions": [{"from", "text"}](선택), "shot": "wide"(선택, 기본 가까운 화면)} — 맨 앞 핵심 한마디
   title_card  ["첫 줄(흰색)", "둘째 줄(강조색)"] — 훅 바로 뒤 2.5초.  title 은 썸네일 제목(첫 줄 흰색, 둘째 줄 강조색, 줄당 6자 안팎)
   sections    (선택) ["간지 소제목", ...] — 없으면 쇼츠 제목을 한 줄로
+  intro       (선택) {"parts": [[시작, 끝]], "captions": [{"from", "text"}], "shot": "wide"(선택), "episode": 편 순번(기본 1)} — 원본의 인사·소개 말.
+              맨 앞(훅이 있으면 훅 뒤, 타이틀 카드 앞)에 간지 없이 붙고, 이름 자막이 1번 편 대신 여기에 뜬다. 원본·톤·속도는 그 편 설정을 따른다
+  closing     (선택) intro 와 같은 형식 — 원본의 마무리 말. 마지막 편 뒤, 아웃트로 카드 앞에 간지 없이 붙는다(기본 episode 는 마지막 편)
   outro       (선택) ["첫 줄", "둘째 줄"] — 기본 "다음 영상도 / 같이 보세요", 6초(outro_sec).
               "outro_videos": false 면 추천 영상 칸 없이 구독 안내만(이을 영상이 아직 없을 때)
   profile     {"name": "이강준T", "meta": ["카이스트 학사/석사/박사", "대치동캐슬 초등, 중등 수학"]} — 쇼츠 틀 프로필 그대로(2026-12-04 사용자 지시).
@@ -456,7 +459,7 @@ def build_episode(k, n, ep, profile, path, check_only=False):
         inputs += ["-i", tmp / "chip.png"]
         fc.append(f"[vs][{n_in}:v]overlay=48:44[b0]")
         last, idx = "b0", n_in + 1
-    if k == 1 and profile and TPL:  # 템플릿 이름 자막: 첫 편 1~4.8초
+    if (k == 1 or ep.get("name_tag")) and profile and TPL:  # 템플릿 이름 자막: 첫 편(인트로가 있으면 인트로) 1~4.8초
         name_tag(profile, acc).save(tmp / "tag.png")
         inputs += ["-loop", "1", "-framerate", "30", "-t", "6", "-i", tmp / "tag.png"]
         fc.append(f"[{idx}:v]format=rgba,fade=t=in:st=1:d=0.3:alpha=1,fade=t=out:st=4.5:d=0.3:alpha=1[tg]")
@@ -511,6 +514,32 @@ def hook_episode(eps):
     else:
         ep["caps"] = [c for c in ep["caps"] if any(a <= c[0] < b for a, b in ep["parts"])]
     return ep
+
+
+def clip_episode(eps, key, k):
+    """원본의 인사(intro)·마무리(closing) 말: 편 하나의 설정(원본·톤·속도)을 빌려 구간만 잘라 쓴다. 간지 없음"""
+    c = CFG[key]
+    ep = dict(eps[(c.get("episode") or (1 if key == "intro" else len(eps))) - 1])
+    ep["parts"] = [(round(a * 30) / 30, round(b * 30) / 30) for a, b in c["parts"]]
+    ep["tail"] = c.get("tail", 0)
+    ep["first_shot"] = 0 if c.get("shot") == "wide" else 1
+    ep["caps"] = [[float(x["from"]), x["text"]] for x in sorted(c.get("captions", []), key=lambda x: x["from"])]
+    ep["title"], ep["question"], ep["name_tag"] = [c.get("label") or ("인트로" if key == "intro" else "마무리"), ""], None, key == "intro"
+    ep["plan_text"] = json.dumps(c, ensure_ascii=False, sort_keys=True) + ep["plan"].get("grade", "")
+    return ep, k
+
+
+def build_clip(eps, key, k, n, profile, files):
+    ep, k = clip_episode(eps, key, k)
+    path, keyf = WORK / f"{key}.mp4", WORK / f"{key}.key"
+    sig = episode_key(k, n, ep, profile) + ("tag" if ep["name_tag"] and profile else "")
+    if not (path.exists() and keyf.exists() and keyf.read_text() == sig) or "--force" in flags:
+        build_episode(k, n, ep, profile if ep["name_tag"] else None, path)
+        keyf.write_text(sig)
+    else:
+        print(f"  {key} 그대로 씀")
+    files.append(path)
+    return float(probe(path, "format=duration", None))
 
 
 def hook_badge(text, path):
@@ -648,6 +677,9 @@ def main():
             outro_card().save(WORK / "check_outro.png")
             if CFG.get("hook"):
                 build_episode(0, n, hook_episode(eps), None, None, check_only=True)
+            for key, kk in (("intro", 90), ("closing", 91)):
+                if CFG.get(key):
+                    build_episode(kk, n, clip_episode(eps, key, kk)[0], None, None, check_only=True)
         (thumbnail_tpl if TPL else thumbnail)(eps, WORK / "check_thumb.png")
         print(f"확인용 이미지: {WORK}")
     else:
@@ -658,6 +690,9 @@ def main():
                 if CFG["hook"].get("badge"):  # 오른쪽 위 딱지(예: "프리뷰") — 훅이 본편이 아니라 미리 보기임을 알린다
                     hook_badge(CFG["hook"]["badge"], WORK / "hook.mp4")
                 files.append(WORK / "hook.mp4")
+            if CFG.get("intro"):  # 원본의 인사·소개 말 — 이름 자막은 여기에 띄운다
+                build_clip(eps, "intro", 90, n, profile, files)
+                profile = None
             build_still(title_card(), 2.5, WORK / "title.mp4")
             files.append(WORK / "title.mp4")
             t = sum(float(probe(f, "format=duration", None)) for f in files)
@@ -677,6 +712,10 @@ def main():
             for f in (cpath, epath):
                 files.append(f)
                 t += float(probe(f, "format=duration", None))
+        closing_at = None
+        if TPL and CFG.get("closing"):  # 원본의 마무리 말
+            closing_at = t
+            t += build_clip(eps, "closing", 91, n, None, files)
         if TPL:
             build_still(outro_card(), CFG.get("outro_sec", 6), WORK / "outro.mp4")
             files.append(WORK / "outro.mp4")
@@ -697,9 +736,13 @@ def main():
         (thumbnail_tpl if TPL else thumbnail)(eps, thumb)
         dur = float(probe(out, "format=duration", None))
         info = [f"# {CFG.get('yt_title') or ' '.join(CFG['title'])}", "", CFG.get("desc", ""), ""]
+        if TPL and CFG.get("intro"):
+            info.append(f"0:00 {CFG['intro'].get('label', '인트로')}")
         for i, (ct, ep) in enumerate(chapters):
             label = plain(ep["question"]).strip("“”") if ep["question"] else plain(" ".join(ep["title"]))
-            info.append(f"{stamp(0 if i == 0 else ct)} {label}")
+            info.append(f"{stamp(0 if i == 0 and not (TPL and CFG.get('intro')) else ct)} {label}")
+        if closing_at is not None:
+            info.append(f"{stamp(closing_at)} {CFG['closing'].get('label', '마무리')}")
         info += ["", f"길이 {stamp(dur)} · 편 {n}개 · 1920×1080"]
         (OUT_DIR / f"{CFG['out']}_업로드정보.md").write_text("\n".join(info) + "\n", encoding="utf-8")
         print(f"완성: {out}  ({stamp(dur)}, 이어 붙인 합계 {stamp(t)})")
