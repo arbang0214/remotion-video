@@ -15,7 +15,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { ArrowItem, EffectItem, EffectsConfig, ImageItem, MarkKind, TextItem } from "./types";
+import type { ArrowItem, EffectItem, EffectsConfig, IconItem, ImageItem, MarkKind, TextItem } from "./types";
 
 const { fontFamily: HAND } = loadFont();
 
@@ -59,11 +59,12 @@ const line = (color: string, width: number) => ({
 const wipe = (p: number, fromRight = false): string | undefined =>
   p >= 1 ? undefined : fromRight ? `inset(-60px -60px -60px ${(1 - p) * 100}%)` : `inset(-60px ${(1 - p) * 100}% -60px -60px)`;
 
-const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; accent: string; color?: string }> = ({
+const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; size: number; accent: string; color?: string }> = ({
   kind,
   p,
   seed,
   chars,
+  size,
   accent,
   color,
 }) => {
@@ -71,28 +72,32 @@ const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; a
   const box: React.CSSProperties = { position: "absolute", overflow: "visible", pointerEvents: "none" };
   if (p <= 0) return null;
   if (kind === "crayon") {
-    // 글자 뒤를 크레파스로 지그재그 문지른 모양: 위아래로 오가는 굵은 선 + 거친 질감(필터)
-    const n = Math.max(5, Math.round(chars * 2.3));
+    // 글자 뒤를 크레파스로 비스듬히 눕혀 칠한 모양: 같은 기울기의 사선을 촘촘히 여러 번 + 거친 질감(필터)
+    const wpx = Math.max(1, chars * size * 0.74); // 조각의 대략 폭(px)
+    const n = Math.max(4, Math.round(wpx / 15));
+    const lean = ((size * 0.75) / wpx) * 100; // 사선 하나가 오른쪽으로 눕는 정도(칸 폭 기준 %)
     const pts: string[] = [];
     for (let i = 0; i <= n; i++) {
-      const x = -3 + (106 * i) / n + r(i, 1.2);
-      const y = (i % 2 === 0 ? 14 : 92) + r(i + 100, 9);
-      pts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
+      const x = -2 - lean / 2 + (104 * i) / n + r(i, 0.6);
+      pts.push(`M${x.toFixed(1)},${(94 + r(i + 100, 7)).toFixed(1)} L${(x + lean + r(i + 200, 0.8)).toFixed(1)},${(10 + r(i + 300, 8)).toFixed(1)}`);
     }
     return (
       <div style={{ ...box, left: "-5%", top: "-4%", width: "110%", height: "108%", zIndex: -1, clipPath: wipe(p) }}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)", transform: `rotate(${r(999, 1.5)}deg)` }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
           <path d={pts.join(" ")} {...line(color ?? accent, 17)} />
         </svg>
       </div>
     );
   }
   if (kind === "underline") {
-    const d = `M-2,${104 + r(1, 3)} Q25,${97 + r(2, 4)} 52,${103 + r(3, 3)} T103,${100 + r(4, 4)}`;
+    // 크레파스로 굵게 두 번 겹쳐 그은 밑줄(갔다가 살짝 아래로 되돌아옴)
+    const d1 = `M-3,${103 + r(1, 3)} Q25,${98 + r(2, 4)} 52,${104 + r(3, 3)} T104,${101 + r(4, 4)}`;
+    const d2 = `M103,${110 + r(5, 3)} Q70,${113 + r(6, 3)} 45,${109 + r(7, 3)} T-1,${112 + r(8, 3)}`;
     return (
-      <div style={{ ...box, left: 0, top: "6%", width: "100%", height: "100%", clipPath: wipe(p) }}>
+      <div style={{ ...box, left: 0, top: "5%", width: "100%", height: "100%", clipPath: wipe(p) }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
-          <path d={d} {...line(color ?? accent, 12)} />
+          <path d={d1} {...line(color ?? accent, 17)} />
+          <path d={d2} {...line(color ?? accent, 15)} />
         </svg>
       </div>
     );
@@ -181,7 +186,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
         isolation: "isolate",
       }}
     >
-      {item.mark === "cross" ? <Mark kind="cross" p={markP} seed={`${id}-x`} chars={0} accent={accent} color={item.markColor} /> : null}
+      {item.mark === "cross" ? <Mark kind="cross" p={markP} seed={`${id}-x`} chars={0} size={size} accent={accent} color={item.markColor} /> : null}
       {lines.map((line, i) => {
         const p = prog(t, starts[i], lineDur(line));
         const parts = line.split(/(\[\[.*?\]\])/g).filter(Boolean);
@@ -201,7 +206,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
               const seed = `${id}-${segNo++}`;
               return (
                 <span key={j} style={{ position: "relative", display: "inline-block" }}>
-                  {item.mark && item.mark !== "cross" ? <Mark kind={item.mark} p={markP} seed={seed} chars={inner.length} accent={accent} color={item.markColor} /> : null}
+                  {item.mark && item.mark !== "cross" ? <Mark kind={item.mark} p={markP} seed={seed} chars={inner.length} size={size} accent={accent} color={item.markColor} /> : null}
                   {inner}
                 </span>
               );
@@ -243,7 +248,7 @@ const Picture: React.FC<{ item: ImageItem; t: number; name: string }> = ({ item,
 };
 
 // ── 화살표 ──
-const Arrow: React.FC<{ item: ArrowItem; t: number; ink: string; id: string }> = ({ item, t, ink, id }) => {
+const Arrow: React.FC<{ item: ArrowItem; t: number; ink: string; accent: string; id: string }> = ({ item, t, ink, accent, id }) => {
   const { width, height } = useVideoConfig();
   const [x0, y0] = item.from;
   const [x1, y1] = item.to;
@@ -254,7 +259,8 @@ const Arrow: React.FC<{ item: ArrowItem; t: number; ink: string; id: string }> =
   // 가운데 조절점: 진행 방향의 왼쪽으로 bend 만큼
   const cx = (x0 + x1) / 2 + uy * bend;
   const cy = (y0 + y1) / 2 - ux * bend;
-  const w = item.width ?? 6;
+  const crayon = item.crayon !== false; // 기본은 강조색 크레파스 선
+  const w = item.width ?? (crayon ? 11 : 6);
   const hl = Math.max(16, w * 3.2);
   // 화살촉 방향은 끝점에서의 접선(조절점 → 끝점)
   const tl = Math.hypot(x1 - cx, y1 - cy) || 1;
@@ -269,11 +275,44 @@ const Arrow: React.FC<{ item: ArrowItem; t: number; ink: string; id: string }> =
   };
   const body = prog(t, item.at, 0.35);
   const head = prog(t, item.at + 0.3, 0.18);
-  const color = item.color ?? ink;
+  const color = item.color ?? (crayon ? accent : ink);
   return (
-    <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, opacity: fadeOut(t, item.out, item.fadeOut) }}>
+    <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, opacity: fadeOut(t, item.out, item.fadeOut), filter: crayon ? "url(#fx-crayon)" : undefined }}>
       <path d={`M${x0},${y0} Q${cx},${cy} ${x1},${y1}`} {...stroke(body, color, w)} />
       {item.head === false ? null : <path d={`M${wing(1)} L${x1},${y1} L${wing(-1)}`} {...stroke(head, color, w)} />}
+    </svg>
+  );
+};
+
+// ── 기호 ── 코드로 그리는 작은 기호(크레파스 선). 지금은 조준점(target) 하나
+const Icon: React.FC<{ item: IconItem; t: number; accent: string }> = ({ item, t, accent }) => {
+  const { fps } = useVideoConfig();
+  if (t < item.at) return null;
+  const local = t - item.at;
+  const pop = spring({ frame: local * fps, fps, config: { damping: 12, stiffness: 180, mass: 0.6 } });
+  const spin = item.spin === false ? 0 : local * (typeof item.spin === "number" ? item.spin : 90); // 도/초
+  const sw = Math.max(8, item.size * 0.13);
+  const color = item.color ?? accent;
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={item.size}
+      height={item.size}
+      style={{
+        position: "absolute",
+        left: item.x,
+        top: item.y,
+        overflow: "visible",
+        opacity: fadeOut(t, item.out, item.fadeOut),
+        transform: `scale(${interpolate(pop, [0, 1], [0.3, 1])}) rotate(${spin}deg)`,
+        filter: "url(#fx-crayon)",
+      }}
+    >
+      <g fill="none" stroke={color} strokeWidth={(sw / item.size) * 100} strokeLinecap="round">
+        <circle cx={50} cy={50} r={33} />
+        <circle cx={50} cy={50} r={9} fill={color} stroke="none" />
+        <path d="M50,2 L50,26 M50,74 L50,98 M2,50 L26,50 M74,50 L98,50" />
+      </g>
     </svg>
   );
 };
@@ -311,7 +350,8 @@ export const EffectsOverlay: React.FC<EffectsConfig> = (cfg) => {
         const id = key(item, i);
         if (item.type === "text") return <HandText key={id} id={id} item={item} t={t} ink={ink} accent={accent} />;
         if (item.type === "image") return <Picture key={id} item={item} t={t} name={cfg.name} />;
-        return <Arrow key={id} id={id} item={item} t={t} ink={ink} />;
+        if (item.type === "icon") return <Icon key={id} item={item} t={t} accent={accent} />;
+        return <Arrow key={id} id={id} item={item} t={t} ink={ink} accent={accent} />;
       })}
     </AbsoluteFill>
   );

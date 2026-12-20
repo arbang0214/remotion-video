@@ -44,12 +44,24 @@ export type ArrowItem = Base & {
   from: [number, number];
   to: [number, number];
   bend?: number; // 휘는 정도(px, 진행 방향의 왼쪽이 +), 기본 6
+  crayon?: boolean; // 강조색 크레파스 선(기본 true). false 면 먹색 가는 선
   color?: string;
-  width?: number; // 선 굵기, 기본 6
+  width?: number; // 선 굵기, 기본 11(크레파스) · 6(먹색)
   head?: boolean; // 화살촉, 기본 true
 };
 
-export type EffectItem = TextItem | ImageItem | ArrowItem;
+// 코드로 그리는 작은 기호(강조색 크레파스 선). target: 조준점(동그라미 + 십자)
+export type IconItem = Base & {
+  type: "icon";
+  icon: "target";
+  x: number;
+  y: number;
+  size: number; // 한 변(px)
+  spin?: boolean | number; // 도는 속도(도/초). 기본 90, false 면 멈춤
+  color?: string;
+};
+
+export type EffectItem = TextItem | ImageItem | ArrowItem | IconItem;
 
 export type EffectsConfig = {
   name: string; // 그림 폴더 이름(public/effects/<name>/)
