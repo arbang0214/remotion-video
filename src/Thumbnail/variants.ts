@@ -346,3 +346,21 @@ export const L02_FINAL_B = longformThumb({
   highlight: "시작해도 될까?",
   photo: L02_PHOTO,
 });
+
+// kj_L04(겨울방학 문제집 질문 4가지, 1219 촬영본 C0957 246.0초 컷) — 문구 시안 3종(2026-12-20). 강조색은 돌려쓰기 순서대로 라임
+export const L04_PHOTO: ThumbPhoto = { src: "thumb/teacher_1219_c0957_cutout.png", width: 700, left: 622, top: 125 };
+const L04_KICKER = "겨울방학 문제집 질문 4가지";
+
+export const L04_VARIANTS: ThumbVariant[] = [
+  longformThumb({ id: "L04-A", no: 4, kicker: L04_KICKER, lead: "겨울방학 새 문제집,", big: "사기 전에", highlight: "이것부터", photo: L04_PHOTO }),
+  longformThumb({ id: "L04-B", no: 4, kicker: L04_KICKER, lead: "겨울방학 수학 복습,", big: "새 문제집", highlight: "사지 마세요", photo: L04_PHOTO }),
+  longformThumb({ id: "L04-C", no: 4, kicker: L04_KICKER, lead: "개념서? 심화서? 연산책?", big: "우리 아이", highlight: "문제집 고르는 법", photo: L04_PHOTO }),
+];
+
+// 사용자 지정 문구(2026-12-20): "개념서? 심화서? 연산책? / 우리 아이 겨울방학, / 문제집 고르는 법" — 크기 배치 시안
+const L04_C = longformThumb({ id: "L04-C1", no: 4, kicker: L04_KICKER, lead: "개념서? 심화서? 연산책?", big: "우리 아이 겨울방학,", highlight: "문제집 고르는 법", photo: L04_PHOTO });
+const l04c = (id: string, big: number, hi: number, maxWidth?: number): ThumbVariant => ({
+  id,
+  props: { ...L04_C.props, maxWidth, lines: [L04_C.props.lines[0], { ...L04_C.props.lines[1], size: big }, { ...L04_C.props.lines[2], size: hi }] },
+});
+export const L04C_VARIANTS: ThumbVariant[] = [L04_C, l04c("L04-C2", 70, 136), l04c("L04-C3", 116, 136, 780)];
