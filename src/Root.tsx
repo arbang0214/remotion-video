@@ -21,7 +21,7 @@ import { EventReel, EVENT_REEL_DURATION } from "./EventReel";
 import { Thumbnail } from "./Thumbnail";
 import { ListReel, LIST_REEL_FPS, FACE_ZOOM_WARN, faceZoom, listReelDuration } from "./ListReel";
 import { REEL_CALC, REELS, reelId, reelProps } from "./ListReel/episodes";
-import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS, L04_VARIANTS } from "./Thumbnail/variants";
+import { KMO_VARIANTS, L02_FINAL, L02_FINAL_B, L03B_VARIANTS, L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L03_VARIANTS, L04C_VARIANTS, L04_VARIANTS } from "./Thumbnail/variants";
 import { WrongReel, WRONG_REEL_FPS, WRONG_REEL_IDS, wrongReelFrames } from "./WrongReel";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
@@ -470,7 +470,7 @@ export const RemotionRoot: React.FC = () => {
         }}
       />
       {/* 유튜브 롱폼 썸네일(1280×720) — npm run render-thumbs */}
-      {[...KMO_VARIANTS, ...L03_VARIANTS, ...L03B_VARIANTS, ...L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L02_FINAL, L02_FINAL_B, ...L04_VARIANTS].map((v) => (
+      {[...KMO_VARIANTS, ...L03_VARIANTS, ...L03B_VARIANTS, ...L03F_VARIANTS, L03_FINAL, L03_FINAL_B, L02_FINAL, L02_FINAL_B, ...L04_VARIANTS, ...L04C_VARIANTS].map((v) => (
         <Still key={v.id} id={v.id} component={Thumbnail} width={1280} height={720} defaultProps={v.props} />
       ))}
     </>
