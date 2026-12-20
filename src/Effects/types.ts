@@ -50,10 +50,10 @@ export type ArrowItem = Base & {
   head?: boolean; // 화살촉, 기본 true
 };
 
-// 코드로 그리는 작은 기호(강조색 크레파스 선). target: 조준점(동그라미 + 십자)
+// 코드로 그리는 작은 기호(강조색 크레파스). pin: 지도 핀(세로축을 중심으로 돈다) · target: 조준점(제자리에서 돈다)
 export type IconItem = Base & {
   type: "icon";
-  icon: "target";
+  icon: "pin" | "target";
   x: number;
   y: number;
   size: number; // 한 변(px)

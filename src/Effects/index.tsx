@@ -74,7 +74,7 @@ const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; s
   if (kind === "crayon") {
     // 글자 뒤를 크레파스로 비스듬히 눕혀 칠한 모양: 같은 기울기의 사선을 촘촘히 여러 번 + 거친 질감(필터)
     const wpx = Math.max(1, chars * size * 0.74); // 조각의 대략 폭(px)
-    const n = Math.max(4, Math.round(wpx / 15));
+    const n = Math.max(3, Math.round(wpx / 27)); // 사선 사이가 보이게 성기게
     const lean = ((size * 0.75) / wpx) * 100; // 사선 하나가 오른쪽으로 눕는 정도(칸 폭 기준 %)
     const pts: string[] = [];
     for (let i = 0; i <= n; i++) {
@@ -84,7 +84,7 @@ const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; s
     return (
       <div style={{ ...box, left: "-5%", top: "-4%", width: "110%", height: "108%", zIndex: -1, clipPath: wipe(p) }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
-          <path d={pts.join(" ")} {...line(color ?? accent, 17)} />
+          <path d={pts.join(" ")} {...line(color ?? accent, 15)} />
         </svg>
       </div>
     );
@@ -284,30 +284,31 @@ const Arrow: React.FC<{ item: ArrowItem; t: number; ink: string; accent: string;
   );
 };
 
-// ── 기호 ── 코드로 그리는 작은 기호(크레파스 선). 지금은 조준점(target) 하나
+// ── 기호 ── 코드로 그리는 작은 기호(강조색 크레파스). pin: 지도 핀(세로축 회전) · target: 조준점(제자리 회전)
 const Icon: React.FC<{ item: IconItem; t: number; accent: string }> = ({ item, t, accent }) => {
   const { fps } = useVideoConfig();
   if (t < item.at) return null;
   const local = t - item.at;
   const pop = spring({ frame: local * fps, fps, config: { damping: 12, stiffness: 180, mass: 0.6 } });
-  const spin = item.spin === false ? 0 : local * (typeof item.spin === "number" ? item.spin : 90); // 도/초
-  const sw = Math.max(8, item.size * 0.13);
+  const deg = item.spin === false ? 0 : local * (typeof item.spin === "number" ? item.spin : 90); // 도/초
   const color = item.color ?? accent;
+  const scale = interpolate(pop, [0, 1], [0.3, 1]);
+  const base: React.CSSProperties = { position: "absolute", left: item.x, top: item.y, overflow: "visible", opacity: fadeOut(t, item.out, item.fadeOut), filter: "url(#fx-crayon)" };
+  if (item.icon === "pin") {
+    // 지도 핀: 세로축을 중심으로 돈다(옆으로 얇아졌다 다시 펴짐)
+    return (
+      <svg viewBox="0 0 100 100" width={item.size} height={item.size} style={{ ...base, transform: `perspective(600px) scale(${scale}) rotateY(${deg}deg)`, transformOrigin: "50% 60%" }}>
+        <path
+          fillRule="evenodd"
+          fill={color}
+          d="M50,97 C44,86 17,60 17,37 A33,33 0 1 1 83,37 C83,60 56,86 50,97 Z M50,24 A13,13 0 1 0 50,50 A13,13 0 1 0 50,24 Z"
+        />
+      </svg>
+    );
+  }
+  const sw = Math.max(8, item.size * 0.13);
   return (
-    <svg
-      viewBox="0 0 100 100"
-      width={item.size}
-      height={item.size}
-      style={{
-        position: "absolute",
-        left: item.x,
-        top: item.y,
-        overflow: "visible",
-        opacity: fadeOut(t, item.out, item.fadeOut),
-        transform: `scale(${interpolate(pop, [0, 1], [0.3, 1])}) rotate(${spin}deg)`,
-        filter: "url(#fx-crayon)",
-      }}
-    >
+    <svg viewBox="0 0 100 100" width={item.size} height={item.size} style={{ ...base, transform: `scale(${scale}) rotate(${deg}deg)` }}>
       <g fill="none" stroke={color} strokeWidth={(sw / item.size) * 100} strokeLinecap="round">
         <circle cx={50} cy={50} r={33} />
         <circle cx={50} cy={50} r={9} fill={color} stroke="none" />
