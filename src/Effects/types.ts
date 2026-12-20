@@ -8,6 +8,12 @@ type Base = {
   out?: number; // 사라지는 시각(초). 없으면 끝까지
   fadeOut?: number; // 사라지는 데 걸리는 시간(초), 기본 0.3
   note?: string; // 사람이 읽는 메모(어느 말에 맞춘 것인지)
+  // 효과음(선택) — 화면이 아니라 합성 스크립트(apply.py)가 섞는다. 파일: public/effects/sfx/<이름>.mp3
+  sfx?: string; // 나올 때 나는 소리
+  sfxAt?: number; // 소리 시각(기본 at)
+  sfxVolume?: number; // 기본 0.35
+  markSfx?: string; // 표시(엑스 등)가 그려질 때(markAt) 나는 소리
+  markSfxVolume?: number;
 };
 
 // 손글씨 글자. 줄바꿈은 \n, 표시(mark)를 줄 부분은 [[ ]] 로 감싼다(없으면 글자만)

@@ -17,7 +17,9 @@
    "text": "어떤 문제집?",
    "note": "인트로1: 어떤 문제집으로",
    "size": 90,
-   "wiggle": true
+   "wiggle": true,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -29,7 +31,9 @@
    "note": "인트로2: 몇 가지 질문",
    "size": 90,
    "mark": "circle",
-   "markAt": 7.9
+   "markAt": 7.9,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -41,7 +45,9 @@
    "note": "A1: 복습 용도라면 기존에 쓰던 문제집",
    "size": 62,
    "mark": "crayon",
-   "markAt": 17.8
+   "markAt": 17.8,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -51,7 +57,9 @@
    "y": 240,
    "text": "기억이 안 나서?",
    "note": "A2: 기억이 안 나서 못 푸는 건지",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -61,7 +69,9 @@
    "y": 345,
    "text": "새 유형이라서?",
    "note": "A2: 새로운 유형이라서",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "arrow",
@@ -86,7 +96,9 @@
    "text": "[[구분이 안 돼요]]",
    "note": "A2: 구분하기가 힘들어요",
    "size": 72,
-   "mark": "underline"
+   "mark": "underline",
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -97,7 +109,9 @@
    "text": "[[틀린 것]] 위주로 다시 풀기",
    "note": "A3: 틀린 것 위주로",
    "size": 64,
-   "mark": "underline"
+   "mark": "underline",
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -109,7 +123,9 @@
    "note": "A4: 선행 용도라면 새로운 문제집",
    "size": 76,
    "mark": "crayon",
-   "markAt": 39.5
+   "markAt": 39.5,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -121,7 +137,9 @@
    "note": "A5",
    "size": 72,
    "mark": "check",
-   "markAt": 45.3
+   "markAt": 45.3,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -133,7 +151,9 @@
    "note": "A5",
    "size": 72,
    "mark": "check",
-   "markAt": 46.9
+   "markAt": 46.9,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -145,7 +165,9 @@
    "note": "A5",
    "size": 72,
    "mark": "check",
-   "markAt": 48.0
+   "markAt": 48.0,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -157,7 +179,11 @@
    "note": "B1: 개념서 심화서가 아닙니다",
    "size": 82,
    "mark": "cross",
-   "markAt": 53.3
+   "markAt": 53.3,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3,
+   "markSfx": "slamB_2",
+   "markSfxVolume": 0.2
   },
   {
    "type": "text",
@@ -169,7 +195,9 @@
    "note": "B2",
    "size": 82,
    "mark": "underline",
-   "markAt": 57.4
+   "markAt": 57.4,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -192,7 +220,9 @@
    "src": "didimdol_gibon_5-1.jpg",
    "note": "B3: 디딤돌 기본",
    "frame": true,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "plop_1",
+   "sfxVolume": 0.55
   },
   {
    "type": "text",
@@ -215,7 +245,9 @@
    "src": "didimdol_gibon_eungyong_5-1.jpg",
    "note": "B3: 기본 응용",
    "frame": true,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "plop_1",
+   "sfxVolume": 0.55
   },
   {
    "type": "arrow",
@@ -243,7 +275,9 @@
    "size": 48,
    "mark": "crayon",
    "markAt": 68.8,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -266,7 +300,9 @@
    "src": "choisangwi_S_5-1.jpg",
    "note": "B6: 최상위S",
    "frame": true,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "plop_1",
+   "sfxVolume": 0.55
   },
   {
    "type": "text",
@@ -305,7 +341,9 @@
    "size": 48,
    "mark": "crayon",
    "markAt": 82.9,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -328,7 +366,9 @@
    "src": "choisangwi_5-1.jpg",
    "note": "B8: 최상위",
    "frame": true,
-   "fadeOut": 0.8
+   "fadeOut": 0.8,
+   "sfx": "plop_1",
+   "sfxVolume": 0.55
   },
   {
    "type": "text",
@@ -340,7 +380,9 @@
    "note": "B10",
    "size": 72,
    "mark": "crayon",
-   "markAt": 93.0
+   "markAt": 93.0,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "image",
@@ -351,7 +393,9 @@
    "w": 190,
    "src": "gijeok_gyesanbeop_9.jpg",
    "note": "C1: 기적의 계산법 표지(한 번만)",
-   "frame": true
+   "frame": true,
+   "sfx": "plop_1",
+   "sfxVolume": 0.55
   },
   {
    "type": "text",
@@ -361,7 +405,9 @@
    "y": 405,
    "text": "① 기적의 계산법",
    "note": "C1",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -384,7 +430,9 @@
    "note": "C2",
    "size": 72,
    "mark": "underline",
-   "markAt": 106.6
+   "markAt": 106.6,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -394,7 +442,9 @@
    "y": 240,
    "text": "분량이 많다",
    "note": "C3",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "arrow",
@@ -418,7 +468,9 @@
    "y": 410,
    "text": "지루함",
    "note": "C4",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "arrow",
@@ -443,7 +495,9 @@
    "text": "[[마이너스 효과]]",
    "note": "C4",
    "size": 72,
-   "mark": "underline"
+   "mark": "underline",
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -455,7 +509,9 @@
    "note": "C5",
    "size": 86,
    "mark": "circle",
-   "markAt": 123.5
+   "markAt": 123.5,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -465,7 +521,9 @@
    "y": 230,
    "text": "얇은 문제집",
    "note": "C6",
-   "size": 76
+   "size": 76,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -476,7 +534,9 @@
    "text": "[[부담은 적게]]",
    "note": "C6: 부하를 일으키지 않는",
    "size": 76,
-   "mark": "underline"
+   "mark": "underline",
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -488,7 +548,9 @@
    "note": "C7",
    "size": 78,
    "mark": "check",
-   "markAt": 134.6
+   "markAt": 134.6,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -500,7 +562,9 @@
    "note": "C7",
    "size": 78,
    "mark": "check",
-   "markAt": 136.1
+   "markAt": 136.1,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -512,7 +576,9 @@
    "note": "C7",
    "size": 78,
    "mark": "check",
-   "markAt": 137.6
+   "markAt": 137.6,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
   },
   {
    "type": "text",
@@ -524,7 +590,11 @@
    "note": "D1",
    "size": 82,
    "mark": "cross",
-   "markAt": 144.4
+   "markAt": 144.4,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4,
+   "markSfx": "slamB_2",
+   "markSfxVolume": 0.2
   },
   {
    "type": "text",
@@ -536,7 +606,9 @@
    "note": "D2",
    "size": 82,
    "mark": "circle",
-   "markAt": 147.9
+   "markAt": 147.9,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -546,7 +618,9 @@
    "y": 240,
    "text": "예) 단위 바꾸기",
    "note": "D3",
-   "size": 72
+   "size": 72,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -556,7 +630,9 @@
    "y": 350,
    "text": "1m = 100cm",
    "note": "D4: 길이 단위",
-   "size": 66
+   "size": 66,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -566,7 +642,9 @@
    "y": 440,
    "text": "1kg = 1000g",
    "note": "D4: 무게 단위",
-   "size": 66
+   "size": 66,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "icon",
@@ -577,7 +655,9 @@
    "y": 242,
    "size": 96,
    "spin": 150,
-   "note": "D5: 핀 포인트 앞 지도 핀(라임, 세로축 회전)"
+   "note": "D5: 핀 포인트 앞 지도 핀(라임, 세로축 회전)",
+   "sfx": "chime_1",
+   "sfxVolume": 1.6
   },
   {
    "type": "text",
@@ -589,7 +669,9 @@
    "note": "D5",
    "size": 82,
    "mark": "crayon",
-   "markAt": 165.2
+   "markAt": 165.2,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -601,7 +683,9 @@
    "note": "D6",
    "size": 82,
    "mark": "underline",
-   "markAt": 171.9
+   "markAt": 171.9,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -613,7 +697,9 @@
    "note": "E1",
    "size": 78,
    "mark": "underline",
-   "markAt": 176.6
+   "markAt": 176.6,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -625,7 +711,9 @@
    "note": "E2",
    "size": 50,
    "mark": "circle",
-   "markAt": 181.0
+   "markAt": 181.0,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "text",
@@ -637,7 +725,9 @@
    "note": "E3",
    "size": 50,
    "mark": "circle",
-   "markAt": 187.6
+   "markAt": 187.6,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
   },
   {
    "type": "text",
@@ -647,7 +737,9 @@
    "y": 620,
    "text": "댓글로!",
    "note": "E4",
-   "size": 90
+   "size": 90,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
   },
   {
    "type": "arrow",
