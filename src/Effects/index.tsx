@@ -59,12 +59,10 @@ const line = (color: string, width: number) => ({
 const wipe = (p: number, fromRight = false): string | undefined =>
   p >= 1 ? undefined : fromRight ? `inset(-60px -60px -60px ${(1 - p) * 100}%)` : `inset(-60px ${(1 - p) * 100}% -60px -60px)`;
 
-const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; size: number; accent: string; color?: string }> = ({
+const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; accent: string; color?: string }> = ({
   kind,
   p,
   seed,
-  chars,
-  size,
   accent,
   color,
 }) => {
@@ -72,19 +70,13 @@ const Mark: React.FC<{ kind: MarkKind; p: number; seed: string; chars: number; s
   const box: React.CSSProperties = { position: "absolute", overflow: "visible", pointerEvents: "none" };
   if (p <= 0) return null;
   if (kind === "crayon") {
-    // 글자 뒤를 크레파스로 비스듬히 눕혀 칠한 모양: 같은 기울기의 사선을 촘촘히 여러 번 + 거친 질감(필터)
-    const wpx = Math.max(1, chars * size * 0.74); // 조각의 대략 폭(px)
-    const n = Math.max(3, Math.round(wpx / 27)); // 사선 사이가 보이게 성기게
-    const lean = ((size * 0.75) / wpx) * 100; // 사선 하나가 오른쪽으로 눕는 정도(칸 폭 기준 %)
-    const pts: string[] = [];
-    for (let i = 0; i <= n; i++) {
-      const x = -2 - lean / 2 + (104 * i) / n + r(i, 0.6);
-      pts.push(`M${x.toFixed(1)},${(94 + r(i + 100, 7)).toFixed(1)} L${(x + lean + r(i + 200, 0.8)).toFixed(1)},${(10 + r(i + 300, 8)).toFixed(1)}`);
-    }
+    // 형광펜으로 한 번 그은 띠: 글자 뒤에 반투명 강조색, 위아래 가장자리만 살짝 삐뚤게
+    const top = [0, 25, 50, 75, 100].map((x, i) => `${x},${(20 + r(i, 5)).toFixed(1)}`);
+    const bot = [100, 75, 50, 25, 0].map((x, i) => `${x},${(92 + r(i + 10, 5)).toFixed(1)}`);
     return (
-      <div style={{ ...box, left: "-5%", top: "-4%", width: "110%", height: "108%", zIndex: -1, clipPath: wipe(p) }}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%", filter: "url(#fx-crayon)" }}>
-          <path d={pts.join(" ")} {...line(color ?? accent, 15)} />
+      <div style={{ ...box, left: "-4%", top: 0, width: "108%", height: "100%", zIndex: -1, clipPath: wipe(p) }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...box, left: 0, top: 0, width: "100%", height: "100%" }}>
+          <polygon points={[...top, ...bot].join(" ")} fill={color ?? accent} opacity={0.85} />
         </svg>
       </div>
     );
@@ -186,7 +178,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
         isolation: "isolate",
       }}
     >
-      {item.mark === "cross" ? <Mark kind="cross" p={markP} seed={`${id}-x`} chars={0} size={size} accent={accent} color={item.markColor} /> : null}
+      {item.mark === "cross" ? <Mark kind="cross" p={markP} seed={`${id}-x`} accent={accent} color={item.markColor} /> : null}
       {lines.map((line, i) => {
         const p = prog(t, starts[i], lineDur(line));
         const parts = line.split(/(\[\[.*?\]\])/g).filter(Boolean);
@@ -206,7 +198,7 @@ const HandText: React.FC<{ item: TextItem; t: number; ink: string; accent: strin
               const seed = `${id}-${segNo++}`;
               return (
                 <span key={j} style={{ position: "relative", display: "inline-block" }}>
-                  {item.mark && item.mark !== "cross" ? <Mark kind={item.mark} p={markP} seed={seed} chars={inner.length} size={size} accent={accent} color={item.markColor} /> : null}
+                  {item.mark && item.mark !== "cross" ? <Mark kind={item.mark} p={markP} seed={seed} accent={accent} color={item.markColor} /> : null}
                   {inner}
                 </span>
               );
