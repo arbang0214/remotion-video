@@ -217,8 +217,11 @@ const Picture: React.FC<{ item: ImageItem; t: number; name: string }> = ({ item,
   const local = Math.max(0, t - item.at);
   const pop = spring({ frame: local * fps, fps, config: { damping: 13, stiffness: 170, mass: 0.7 } });
   const p = prog(t, item.at, 0.35);
-  const scale = enter === "pop" ? interpolate(pop, [0, 1], [0.55, 1]) : 1;
-  const opacity = (enter === "wipe" ? 1 : Math.min(1, p * 1.6)) * fadeOut(t, item.out, item.fadeOut);
+  // swap: 앞 그림 자리에서 표정이 바뀌는 느낌 — 투명해지는 틈 없이 조금 작고 기운 채로 나와 톡 선다
+  const swapPop = spring({ frame: local * fps, fps, config: { damping: 9, stiffness: 220, mass: 0.6 } });
+  const scale = enter === "pop" ? interpolate(pop, [0, 1], [0.55, 1]) : enter === "swap" ? interpolate(swapPop, [0, 1], [0.8, 1]) : 1;
+  const tilt = enter === "swap" ? interpolate(swapPop, [0, 1], [-9, 0]) : 0;
+  const opacity = (enter === "wipe" || enter === "swap" ? 1 : Math.min(1, p * 1.6)) * fadeOut(t, item.out, item.fadeOut);
   if (t < item.at) return null;
   return (
     <Img
@@ -229,7 +232,8 @@ const Picture: React.FC<{ item: ImageItem; t: number; name: string }> = ({ item,
         top: item.y,
         width: item.w,
         opacity,
-        transform: `rotate(${item.rotate ?? 0}deg) scale(${scale})`,
+        transform: `rotate(${(item.rotate ?? 0) + tilt}deg) scale(${scale})`,
+        transformOrigin: enter === "swap" ? "50% 100%" : undefined,
         clipPath: enter === "wipe" ? `inset(0 ${(1 - p) * 100}% 0 0)` : undefined,
         boxShadow: item.frame ? "0 6px 16px rgba(0,0,0,0.28)" : undefined,
         outline: item.frame ? "2px solid rgba(120,122,130,0.75)" : undefined,
