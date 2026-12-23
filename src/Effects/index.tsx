@@ -221,15 +221,18 @@ const Picture: React.FC<{ item: ImageItem; t: number; name: string }> = ({ item,
   const swapPop = spring({ frame: local * fps, fps, config: { damping: 9, stiffness: 220, mass: 0.6 } });
   const scale = enter === "pop" ? interpolate(pop, [0, 1], [0.55, 1]) : enter === "swap" ? interpolate(swapPop, [0, 1], [0.8, 1]) : 1;
   const tilt = enter === "swap" ? interpolate(swapPop, [0, 1], [-9, 0]) : 0;
-  const opacity = (enter === "wipe" || enter === "swap" ? 1 : Math.min(1, p * 1.6)) * fadeOut(t, item.out, item.fadeOut);
+  const mv = item.to ? interpolate(t, [item.at, item.at + (item.moveDur ?? 1)], [0, 1], CLAMP) : 0;
+  const left = item.to ? item.x + (item.to[0] - item.x) * mv : item.x;
+  const top = item.to ? item.y + (item.to[1] - item.y) * mv : item.y;
+  const opacity = (enter === "wipe" || enter === "swap" || enter === "none" ? 1 : Math.min(1, p * 1.6)) * fadeOut(t, item.out, item.fadeOut);
   if (t < item.at) return null;
   return (
     <Img
       src={staticFile(`effects/${name}/${item.src}`)}
       style={{
         position: "absolute",
-        left: item.x,
-        top: item.y,
+        left,
+        top,
         width: item.w,
         opacity,
         transform: `rotate(${(item.rotate ?? 0) + tilt}deg) scale(${scale})`,

@@ -351,34 +351,99 @@
    "sfxVolume": 0.32
   },
   {
+   "type": "image",
+   "src": "C2.png",
+   "at": 95.0,
+   "out": 96.4,
+   "fadeOut": 0.05,
+   "x": -300,
+   "y": 24,
+   "w": 279,
+   "enter": "none",
+   "note": "2: 엔진만 있고 — 달리는 빨간 차(왼쪽에서 들어옴)",
+   "to": [
+    330,
+    24
+   ],
+   "moveDur": 1.4
+  },
+  {
    "type": "text",
    "text": "[[엔진]]",
-   "at": 95.1,
+   "at": 95.4,
    "out": 99.3,
-   "x": 1370,
-   "y": 200,
+   "x": 1390,
+   "y": 300,
    "size": 90,
    "note": "2: 엔진만 있고",
    "mark": "check",
-   "markAt": 95.8,
+   "markAt": 96.0,
    "sfx": "tick_4",
    "sfxVolume": 0.32
   },
   {
+   "type": "image",
+   "src": "C3.png",
+   "at": 96.4,
+   "out": 97.25,
+   "fadeOut": 0.05,
+   "x": 330,
+   "y": 16,
+   "w": 280,
+   "enter": "none",
+   "note": "2: 브레이크가 없는 — 멈추려 하지만 계속 감",
+   "to": [
+    730,
+    16
+   ],
+   "moveDur": 0.85
+  },
+  {
    "type": "text",
    "text": "브레이크",
-   "at": 96.4,
+   "at": 96.5,
    "out": 99.3,
-   "x": 1370,
-   "y": 330,
+   "x": 1390,
+   "y": 425,
    "size": 90,
    "note": "2: 브레이크가 없는",
    "mark": "cross",
-   "markAt": 97.2,
+   "markAt": 97.3,
    "sfx": "pop_2",
    "sfxVolume": 0.4,
    "markSfx": "slamB_2",
    "markSfxVolume": 0.2
+  },
+  {
+   "type": "image",
+   "src": "C4.png",
+   "at": 97.25,
+   "out": 98.5,
+   "fadeOut": 0.05,
+   "x": 730,
+   "y": 0,
+   "w": 253,
+   "enter": "none",
+   "note": "2: 자동차 상태 — 당황한 채 못 멈춤",
+   "to": [
+    1420,
+    0
+   ],
+   "moveDur": 1.25
+  },
+  {
+   "type": "image",
+   "src": "C5.png",
+   "at": 98.5,
+   "out": 99.6,
+   "fadeOut": 0.3,
+   "x": 1440,
+   "y": 2,
+   "w": 277,
+   "enter": "swap",
+   "note": "2: 못 멈추고 쿵",
+   "sfx": "slamB_2",
+   "sfxVolume": 0.35
   },
   {
    "type": "image",
