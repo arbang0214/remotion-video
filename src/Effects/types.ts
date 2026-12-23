@@ -39,8 +39,10 @@ export type ImageItem = Base & {
   x: number;
   y: number;
   w: number; // 화면에 놓는 폭(px). 높이는 비율대로
-  enter?: "pop" | "fade" | "wipe"; // 기본 pop
+  enter?: "pop" | "fade" | "wipe" | "swap" | "none"; // 기본 pop. swap: 같은 자리의 앞 그림과 바뀔 때(표정 변화) — 바로 보이며 살짝 기울었다 톡 선다
   rotate?: number;
+  to?: [number, number]; // 움직임(선택): at 부터 moveDur 초 동안 (x,y) → to 로 일정한 속도로 간다. 화면 밖 좌표도 된다
+  moveDur?: number; // 기본 1
   frame?: boolean; // 옅은 테두리 + 그림자(책 표지처럼 네모난 그림에), 기본 false
 };
 
