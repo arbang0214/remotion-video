@@ -117,12 +117,25 @@
    "sfxVolume": 0.4
   },
   {
+   "type": "image",
+   "src": "O1.png",
+   "at": 38.3,
+   "out": 38.97,
+   "x": 318,
+   "y": 137,
+   "w": 203,
+   "note": "1: 단 10분 — 타이머",
+   "fadeOut": 0.07,
+   "sfx": "plop_1",
+   "sfxVolume": 0.45
+  },
+  {
    "type": "text",
    "text": "[[하루 10분]]",
    "at": 38.6,
    "out": 44.2,
    "x": 253,
-   "y": 210,
+   "y": 385,
    "size": 92,
    "note": "1: 단 10분이라도 매일매일",
    "mark": "crayon",
@@ -131,78 +144,95 @@
    "sfxVolume": 0.3
   },
   {
+   "type": "image",
+   "src": "O2.png",
+   "at": 38.9,
+   "out": 40.97,
+   "x": 320,
+   "y": 137,
+   "w": 201,
+   "note": "1: 10분이라도 — 바늘이 10분",
+   "enter": "swap",
+   "fadeOut": 0.07,
+   "sfx": "tick_4",
+   "sfxVolume": 0.32
+  },
+  {
    "type": "text",
    "text": "정해진 시간 · 정해진 분량",
    "at": 40.9,
    "out": 44.2,
    "x": 202,
-   "y": 335,
+   "y": 505,
    "size": 46,
    "note": "1: 정해진 시간 정해진 분량",
    "sfx": "pop_2",
    "sfxVolume": 0.4
   },
   {
-   "type": "text",
-   "text": "1개월",
+   "type": "image",
+   "src": "O3.png",
+   "at": 40.9,
+   "out": 44.2,
+   "x": 288,
+   "y": 137,
+   "w": 264,
+   "note": "1: 정해진 시간 — 타이머 울림",
+   "enter": "swap",
+   "sfx": "chime_1",
+   "sfxVolume": 1.2
+  },
+  {
+   "type": "image",
+   "src": "O5.png",
    "at": 44.8,
-   "out": 47.0,
-   "x": 1300,
-   "y": 230,
-   "size": 54,
-   "note": "1: 1개월",
+   "out": 47.8,
+   "x": 1285,
+   "y": 180,
+   "w": 150,
+   "note": "1: 1개월 2개월 3개월이 지나잖아요 — 달력",
+   "rotate": -5,
    "sfx": "pop_1",
    "sfxVolume": 0.3
   },
   {
-   "type": "arrow",
-   "at": 45.3,
-   "out": 47.0,
-   "from": [
-    1436,
-    262
-   ],
-   "to": [
-    1486,
-    262
-   ],
-   "note": "1"
-  },
-  {
-   "type": "text",
-   "text": "2개월",
-   "at": 45.4,
-   "out": 47.0,
-   "x": 1500,
-   "y": 230,
-   "size": 54,
-   "note": "1: 2개월"
-  },
-  {
-   "type": "arrow",
-   "at": 45.6,
-   "out": 47.0,
-   "from": [
-    1636,
-    262
-   ],
-   "to": [
-    1686,
-    262
-   ],
-   "note": "1"
-  },
-  {
-   "type": "text",
-   "text": "3개월",
-   "at": 45.7,
-   "out": 47.0,
-   "x": 1700,
-   "y": 230,
-   "size": 54,
-   "note": "1: 3개월",
+   "type": "image",
+   "src": "O6.png",
+   "at": 45.35,
+   "out": 47.8,
+   "x": 1412,
+   "y": 196,
+   "w": 150,
+   "note": "1: 1개월 2개월 3개월이 지나잖아요 — 달력",
+   "rotate": 3,
    "sfx": "pop_2",
    "sfxVolume": 0.4
+  },
+  {
+   "type": "image",
+   "src": "O7.png",
+   "at": 45.65,
+   "out": 47.8,
+   "x": 1539,
+   "y": 180,
+   "w": 150,
+   "note": "1: 1개월 2개월 3개월이 지나잖아요 — 달력",
+   "rotate": -2,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
+  },
+  {
+   "type": "image",
+   "src": "O8.png",
+   "at": 46.3,
+   "out": 47.8,
+   "x": 1666,
+   "y": 196,
+   "w": 150,
+   "note": "1: 1개월 2개월 3개월이 지나잖아요 — 달력",
+   "rotate": 4,
+   "sfx": "plop_1",
+   "sfxVolume": 0.45
   },
   {
    "type": "image",
@@ -582,6 +612,34 @@
    "sfxVolume": 0.4
   },
   {
+   "type": "image",
+   "src": "O9.png",
+   "at": 134.4,
+   "out": 140.75,
+   "x": 1300,
+   "y": 300,
+   "w": 160,
+   "note": "3: 맞는 개수를 숫자로 추적 — 시험지 6→8→10",
+   "rotate": -3,
+   "fadeOut": 0.2,
+   "sfx": "plop_1",
+   "sfxVolume": 0.4
+  },
+  {
+   "type": "image",
+   "src": "O10.png",
+   "at": 135.6,
+   "out": 140.75,
+   "x": 1465,
+   "y": 240,
+   "w": 160,
+   "note": "3: 맞는 개수를 숫자로 추적 — 시험지 6→8→10",
+   "rotate": 2,
+   "fadeOut": 0.2,
+   "sfx": "plop_1",
+   "sfxVolume": 0.4
+  },
+  {
    "type": "arrow",
    "at": 139.8,
    "out": 141.1,
@@ -594,6 +652,20 @@
     220
    ],
    "note": "3: 숫자가 올라가면"
+  },
+  {
+   "type": "image",
+   "src": "O11.png",
+   "at": 139.8,
+   "out": 140.75,
+   "x": 1630,
+   "y": 180,
+   "w": 160,
+   "note": "3: 맞는 개수를 숫자로 추적 — 시험지 6→8→10",
+   "rotate": -2,
+   "fadeOut": 0.2,
+   "sfx": "plop_1",
+   "sfxVolume": 0.4
   },
   {
    "type": "image",
@@ -618,6 +690,45 @@
    "note": "3: 작은 보상을 해주는",
    "mark": "circle",
    "markAt": 141.8,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
+  },
+  {
+   "type": "image",
+   "src": "O4.png",
+   "at": 141.6,
+   "out": 145.4,
+   "x": 1238,
+   "y": 180,
+   "w": 92,
+   "note": "3: 작은 보상 — 칭찬 스티커",
+   "rotate": -12,
+   "sfx": "pop_1",
+   "sfxVolume": 0.3
+  },
+  {
+   "type": "image",
+   "src": "O4.png",
+   "at": 142.0,
+   "out": 145.4,
+   "x": 1738,
+   "y": 160,
+   "w": 92,
+   "note": "3: 작은 보상 — 칭찬 스티커",
+   "rotate": 10,
+   "sfx": "pop_2",
+   "sfxVolume": 0.4
+  },
+  {
+   "type": "image",
+   "src": "O4.png",
+   "at": 142.4,
+   "out": 145.4,
+   "x": 1748,
+   "y": 300,
+   "w": 92,
+   "note": "3: 작은 보상 — 칭찬 스티커",
+   "rotate": -6,
    "sfx": "pop_1",
    "sfxVolume": 0.3
   },
