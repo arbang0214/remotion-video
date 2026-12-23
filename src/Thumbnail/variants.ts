@@ -367,7 +367,7 @@ export const L04C_VARIANTS: ThumbVariant[] = [L04_C, l04c("L04-C2", 70, 136), l0
 
 // kj_L05(집 공부 고민 5가지, 1219 촬영본 C0958 611.6초 컷) — 문구 시안 3종(2026-12-23). 강조색은 돌려쓰기 순서대로 머스타드
 export const L05_PHOTO: ThumbPhoto = { src: "thumb/teacher_1219_c0958_cutout.png", width: 700, left: 622, top: 125 };
-const L05_KICKER = "집 공부 고민 5가지";
+const L05_KICKER = "초등 집 공부 질문 5가지"; // 확정(2026-12-23): L05-A, 부제는 앞선 롱폼과 같은 "질문 N가지" 꼴
 const l05 = (id: string, lead: string, big: string, highlight: string, bigSize?: number): ThumbVariant => {
   const v = longformThumb({ id, no: 5, kicker: L05_KICKER, lead, big, highlight, photo: L05_PHOTO });
   return bigSize ? { id, props: { ...v.props, lines: [v.props.lines[0], { ...v.props.lines[1], size: bigSize }, v.props.lines[2]] } } : v;
