@@ -364,3 +364,16 @@ const l04c = (id: string, big: number, hi: number, maxWidth?: number): ThumbVari
   props: { ...L04_C.props, maxWidth, lines: [L04_C.props.lines[0], { ...L04_C.props.lines[1], size: big }, { ...L04_C.props.lines[2], size: hi }] },
 });
 export const L04C_VARIANTS: ThumbVariant[] = [L04_C, l04c("L04-C2", 70, 136), l04c("L04-C3", 116, 136, 780)];
+
+// kj_L05(집 공부 고민 5가지, 1219 촬영본 C0958 611.6초 컷) — 문구 시안 3종(2026-12-23). 강조색은 돌려쓰기 순서대로 머스타드
+export const L05_PHOTO: ThumbPhoto = { src: "thumb/teacher_1219_c0958_cutout.png", width: 700, left: 622, top: 125 };
+const L05_KICKER = "집 공부 고민 5가지";
+const l05 = (id: string, lead: string, big: string, highlight: string, bigSize?: number): ThumbVariant => {
+  const v = longformThumb({ id, no: 5, kicker: L05_KICKER, lead, big, highlight, photo: L05_PHOTO });
+  return bigSize ? { id, props: { ...v.props, lines: [v.props.lines[0], { ...v.props.lines[1], size: bigSize }, v.props.lines[2]] } } : v;
+};
+export const L05_VARIANTS: ThumbVariant[] = [
+  l05("L05-A", "옆에 있어야만 공부하는 아이,", "하루 10분이면", "달라집니다"),
+  l05("L05-B", "집에서 공부 봐 줄 때", "도와줄 것과", "기다려 줄 것"),
+  l05("L05-C", "혼자 공부? 풀이? 계산 실수?", "우리 아이 집 공부,", "이렇게 잡아 주세요", 70),
+];
