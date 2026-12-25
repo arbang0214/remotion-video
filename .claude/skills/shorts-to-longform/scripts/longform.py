@@ -20,6 +20,7 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   wide      (선택) 넓은 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 원본 전체
   tight     (선택) 가까운 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 crop 에서 자동(zoom 기본 0.75 → 1.33배)
   grade     (선택) 톤 보정 ffmpeg 필터 — 넣으면 편 설정의 grade 대신 롱폼 전체에 이 값을 쓴다
+  wide_ranges (선택) [[시작, 끝], ...](원본 초) — 이 구간에 걸친 화면은 넓은 화면으로 고정(얼굴 아래에 도식 판을 깔 때. 잘린 곳의 점프컷은 그대로 보인다)
   cutin     (선택) 이어진 말 안에서 화면 크기를 바꾸는 최소 간격(원본 초, 기본 11). 0 이면 잘린 곳에서만
   card      (선택) 챕터 카드 길이(초, 기본 2.2)
   profile   (선택) {"name": "...", "meta": ["...", "..."]} — 첫 편 1~7초 이름표
@@ -378,6 +379,13 @@ def shot_plan(ep, first_shot):
                 last = c
         out.append(segs)
         shot ^= 1
+    fixed = CFG.get("wide_ranges") or []
+    if fixed:  # 넓은 화면 고정 구간: 그 구간에 걸친 조각은 넓게
+        for (a, b), segs in zip(ep["parts"], out):
+            for i, (st, _) in enumerate(segs):
+                en = segs[i + 1][0] if i + 1 < len(segs) else b
+                if any(st < y and en > x for x, y in fixed):
+                    segs[i] = (st, 0)
     return out
 
 
@@ -490,7 +498,7 @@ def build_episode(k, n, ep, profile, path, check_only=False):
 def episode_key(k, n, ep, profile):
     wide, tight = crops(ep)
     blob = json.dumps([VERSION, TPL, ACCENT, CFG.get("name_bar", True), CFG.get("caption_style"), ep["parts"], ep["caps"], k, n, ep["plan_text"], wide, tight, CFG.get("cutin", 11), CFG.get("grade"),
-                       profile if k == 1 else None, str(ep["src"])], ensure_ascii=False, sort_keys=True)
+                       profile if k == 1 else None, str(ep["src"])] + ([CFG["wide_ranges"]] if CFG.get("wide_ranges") else []), ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(blob.encode()).hexdigest()
 
 
