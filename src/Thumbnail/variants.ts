@@ -377,3 +377,16 @@ export const L05_VARIANTS: ThumbVariant[] = [
   l05("L05-B", "집에서 공부 봐 줄 때", "도와줄 것과", "기다려 줄 것"),
   l05("L05-C", "혼자 공부? 풀이? 계산 실수?", "우리 아이 집 공부,", "이렇게 잡아 주세요", 70),
 ];
+
+// kj_L06(수학 선행 기준, 1219 촬영본 C0960 143.4초 컷) — 문구 시안 3종(2026-12-25). 강조색은 돌려쓰기 순서대로 아이스블루
+export const L06_PHOTO: ThumbPhoto = { src: "thumb/teacher_1219_c0960_cutout.png", width: 700, left: 622, top: 125 };
+const L06_KICKER = "수학 선행 질문 6가지";
+const l06 = (id: string, lead: string, big: string, highlight: string, bigSize?: number): ThumbVariant => {
+  const v = longformThumb({ id, no: 6, kicker: L06_KICKER, lead, big, highlight, photo: L06_PHOTO });
+  return bigSize ? { id, props: { ...v.props, lines: [v.props.lines[0], { ...v.props.lines[1], size: bigSize }, v.props.lines[2]] } } : v;
+};
+export const L06_VARIANTS: ThumbVariant[] = [
+  l06("L06-A", "수학 선행의 가장 큰 효과는", "실력이 아니라", "시간입니다"),
+  l06("L06-B", "대치동 초등 수학 선행,", "6학년에", "어디까지 갈까"),
+  l06("L06-C", "언제부터? 어디까지? 얼마나 깊이?", "수학 선행,", "여기까지만 하세요", 100),
+];
