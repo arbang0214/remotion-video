@@ -15,7 +15,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { ArrowItem, EffectItem, EffectsConfig, IconItem, ImageItem, MarkKind, TextItem } from "./types";
+import type { ArrowItem, EffectItem, EffectsConfig, IconItem, ImageItem, MarkKind, PanelItem, TextItem } from "./types";
 
 const { fontFamily: HAND } = loadFont();
 
@@ -222,13 +222,17 @@ const Picture: React.FC<{ item: ImageItem; t: number; name: string }> = ({ item,
   const scale = enter === "pop" ? interpolate(pop, [0, 1], [0.55, 1]) : enter === "swap" ? interpolate(swapPop, [0, 1], [0.8, 1]) : 1;
   const tilt = enter === "swap" ? interpolate(swapPop, [0, 1], [-9, 0]) : 0;
   const mv = item.to ? interpolate(t, [item.at, item.at + (item.moveDur ?? 1)], [0, 1], CLAMP) : 0;
+  const moving = !!item.to && mv > 0 && mv < 1;
+  const step = moving ? Math.floor(local / (item.altEvery ?? 0.14)) : 0;
+  const src = moving && item.alt && step % 2 === 1 ? item.alt : item.src;
+  const bob = moving && item.bob ? -Math.abs(Math.sin((local / (item.altEvery ?? 0.14)) * Math.PI)) * item.bob : 0;
   const left = item.to ? item.x + (item.to[0] - item.x) * mv : item.x;
-  const top = item.to ? item.y + (item.to[1] - item.y) * mv : item.y;
+  const top = (item.to ? item.y + (item.to[1] - item.y) * mv : item.y) + bob;
   const opacity = (enter === "wipe" || enter === "swap" || enter === "none" ? 1 : Math.min(1, p * 1.6)) * fadeOut(t, item.out, item.fadeOut);
   if (t < item.at) return null;
   return (
     <Img
-      src={staticFile(`effects/${name}/${item.src}`)}
+      src={staticFile(`effects/${name}/${src}`)}
       style={{
         position: "absolute",
         left,
@@ -305,6 +309,24 @@ const Icon: React.FC<{ item: IconItem; t: number; accent: string }> = ({ item, t
       </svg>
     );
   }
+  if (item.icon === "dot") {
+    // 정거장 점: 속을 채운 크레파스 동그라미(돌지 않는다)
+    return (
+      <svg viewBox="0 0 100 100" width={item.size} height={item.size} style={{ ...base, transform: `scale(${scale})` }}>
+        <circle cx={50} cy={50} r={40} fill={color} />
+      </svg>
+    );
+  }
+  if (item.icon === "flag") {
+    // 목표 깃발: 먹색 깃대 + 강조색 깃발(살짝 펄럭임). 깃대 아래끝이 (x + size*0.22, y + size)
+    const sway = Math.sin(local * 5) * 4;
+    return (
+      <svg viewBox="0 0 100 100" width={item.size} height={item.size} style={{ ...base, transform: `scale(${scale})`, transformOrigin: "22% 100%" }}>
+        <path d={`M24,12 L${82 + sway},${24 + sway * 0.4} L${74 + sway},40 L${84 + sway},${56 - sway * 0.4} L24,60 Z`} fill={color} />
+        <path d="M22,6 L22,98" fill="none" stroke="#22242A" strokeWidth={8} strokeLinecap="round" />
+      </svg>
+    );
+  }
   const sw = Math.max(8, item.size * 0.13);
   return (
     <svg viewBox="0 0 100 100" width={item.size} height={item.size} style={{ ...base, transform: `scale(${scale}) rotate(${deg}deg)` }}>
@@ -316,6 +338,23 @@ const Icon: React.FC<{ item: IconItem; t: number; accent: string }> = ({ item, t
     </svg>
   );
 };
+
+// ── 옅은 판 ── 도식 뒤에 깔아 영상 위에서도 읽히게
+const Panel: React.FC<{ item: PanelItem; t: number }> = ({ item, t }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: item.x,
+      top: item.y,
+      width: item.w,
+      height: item.h,
+      borderRadius: item.radius ?? 28,
+      background: item.color ?? "#FFFFFF",
+      opacity: (item.opacity ?? 0.8) * prog(t, item.at, 0.35) * fadeOut(t, item.out, item.fadeOut),
+      boxShadow: "0 4px 18px rgba(40,40,60,0.10)",
+    }}
+  />
+);
 
 // 크레파스 질감: 가장자리를 울퉁불퉁하게 밀고(변위), 군데군데 덜 칠해진 알갱이를 뺀다
 const Defs: React.FC = () => (
@@ -350,6 +389,7 @@ export const EffectsOverlay: React.FC<EffectsConfig> = (cfg) => {
         const id = key(item, i);
         if (item.type === "text") return <HandText key={id} id={id} item={item} t={t} ink={ink} accent={accent} />;
         if (item.type === "image") return <Picture key={id} item={item} t={t} name={cfg.name} />;
+        if (item.type === "panel") return <Panel key={id} item={item} t={t} />;
         if (item.type === "icon") return <Icon key={id} item={item} t={t} accent={accent} />;
         return <Arrow key={id} id={id} item={item} t={t} ink={ink} accent={accent} />;
       })}
