@@ -380,7 +380,7 @@ export const L05_VARIANTS: ThumbVariant[] = [
 
 // kj_L06(수학 선행 기준, 1219 촬영본 C0960 143.4초 컷) — 문구 시안 3종(2026-12-25). 강조색은 돌려쓰기 순서대로 아이스블루
 export const L06_PHOTO: ThumbPhoto = { src: "thumb/teacher_1219_c0960_cutout.png", width: 700, left: 622, top: 125 };
-const L06_KICKER = "수학 선행 질문 6가지";
+const L06_KICKER = "수학 선행 기준 6가지"; // 확정(2026-12-25): L06-C. L03 의 "수학 선행 학부모 질문 7가지"와 구분
 const l06 = (id: string, lead: string, big: string, highlight: string, bigSize?: number): ThumbVariant => {
   const v = longformThumb({ id, no: 6, kicker: L06_KICKER, lead, big, highlight, photo: L06_PHOTO });
   return bigSize ? { id, props: { ...v.props, lines: [v.props.lines[0], { ...v.props.lines[1], size: bigSize }, v.props.lines[2]] } } : v;
