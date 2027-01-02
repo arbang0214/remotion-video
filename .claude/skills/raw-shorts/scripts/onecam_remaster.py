@@ -4,7 +4,8 @@
 그 다음: python3 .claude/skills/shorts-remaster/scripts/build.py <편 폴더>/episode.json
 
 plan.json (시각은 모두 원본 초):
-  source   원본 영상(편 폴더 기준 경로)            crop  [x, y, w, h] 클로즈업 범위(가로:세로 = 1.08, 예 860x796)
+  source   원본 영상(편 폴더 기준 경로)            crop  [x, y, w, h] 클로즈업 범위(가로:세로 = 1.08, 예 860x796 / 배치 2 는 1.2, 예 888x740)
+  layout   2 = 새 배치(영상 칸 1080x900, 오른쪽 위 워터마크, 아래 프로필 없음 — shorts-remaster build.py 참고). 없으면 예전 배치
   post_no, title[2줄], profile_small              speed 말 속도 배율(영상·소리·자막 함께, 기본 1.0)
   grade    톤 보정 ffmpeg 필터(선택)               parts [[시작, 끝], ...]
   captions [{"from": 초, "text": "..."}]          — 끝 시각은 다음 자막 시작
@@ -21,7 +22,9 @@ FADE = 0.03
 plan = json.loads((EP / "plan.json").read_text())
 SRC = (EP / plan["source"]).resolve()
 _x, _y, _w, _h = plan["crop"]
-CAM = f"crop={_w}:{_h}:{_x}:{_y},scale=1080:1000:flags=lanczos,setsar=1"  # 클로즈업만(1캠 촬영본)
+LAYOUT = plan.get("layout", 1)
+VH = 900 if LAYOUT == 2 else 1000  # 영상 칸 높이
+CAM = f"crop={_w}:{_h}:{_x}:{_y},scale=1080:{VH}:flags=lanczos,setsar=1"  # 클로즈업만(1캠 촬영본)
 SPEED = plan.get("speed", 1.0)  # 말 속도 배율(영상·소리·자막 함께)
 if plan.get("grade"):  # 톤 보정(ffmpeg 필터)
     CAM += "," + plan["grade"]
@@ -74,7 +77,7 @@ episode = {
     "post_no": plan["post_no"],
     "source": "cut.mp4",
     "title": plan["title"],
-    "crop": {"x": 0, "y": 0, "w": 1080, "h": 1000},
+    "crop": {"x": 0, "y": 0, "w": 1080, "h": VH},
     "captions": [{"from": round(to_out(c["from"]), 2),
                   "to": round(to_out(caps[i + 1]["from"]) if i + 1 < len(caps) else total, 2),
                   "text": c["text"]} for i, c in enumerate(caps)],
@@ -82,6 +85,10 @@ episode = {
 }
 if plan.get("profile_small"):
     episode["profile_small"] = True
+if LAYOUT == 2:
+    episode["layout"] = 2
+    if plan.get("watermark_color"):
+        episode["watermark_color"] = plan["watermark_color"]
 # 썸네일 장면은 카톡 화면이 덮이기 전 영상에서 뽑아 둔다
 for i, t in enumerate(plan["teaser"]):
     still = EP / f"teaser_{i}.png"

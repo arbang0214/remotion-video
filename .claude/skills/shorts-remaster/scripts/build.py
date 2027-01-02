@@ -21,7 +21,11 @@ FONTS = Path(__file__).resolve().parent.parent / "fonts"
 
 # ── 규격 (사용자 시안 확정값 — 임의로 바꾸지 말 것) ──
 W, H = 1080, 1920
-TOP_H, VIDEO_H = 480, 1000              # 위 제목 바 / 가운데 영상, 아래 자막 바 = 나머지 440
+# 배치 2 (2027-01-02 사용자 확정, episode.json 에 "layout": 2 — 새 편부터): 인스타 릴스·유튜브 쇼츠 화면 아래쪽(계정·본문 표시)에
+# 프로필과 자막 둘째 줄이 가려져서, 영상 칸을 1080×900 으로 줄여 자막을 위로 올리고 아래 프로필은 없앤다.
+# 프로필은 영상 칸 오른쪽 위 워터마크(WM_*)로. "layout" 이 없으면 예전 배치 그대로(이미 올린 편을 다시 뽑아도 같게).
+LAYOUT = EP.get("layout", 1)
+TOP_H, VIDEO_H = 480, (900 if LAYOUT == 2 else 1000)   # 위 제목 바 / 가운데 영상, 아래 자막 바 = 나머지(440 / 배치 2 는 540)
 BOTTOM_Y = TOP_H + VIDEO_H
 BAR, WHITE, META_GRAY = "#0A0A0A", "#FFFFFF", "#9A9A9A"
 FONT_TITLE = FONTS / "Cafe24Ssurround.ttf"   # 제목 2줄 전용
@@ -40,7 +44,12 @@ ROTATION = [("머스타드", "#E0A526"), ("아이스블루", "#8FD3F4"), ("테�
             ("민트", "#9BD8B0"), ("코랄", "#F28B82"), ("라임", "#C5E063")]
 
 # 자막(아래 바) / 티저 대사(썸네일 영상 영역 안)
-SIZE_CAP, CAP_LINE_GAP, CAP_TOP = 58, 78, BOTTOM_Y + 70
+SIZE_CAP, CAP_LINE_GAP, CAP_TOP = 58, 78, BOTTOM_Y + (60 if LAYOUT == 2 else 70)
+
+# 워터마크(배치 2): 영상 칸 오른쪽 위, 두 줄 오른쪽 정렬. 굵게 + 중간 회색(사용자 선택 "나" — 흰 배경 촬영이 기본, 진한 회색은 "너무 진하다").
+# 어두운 배경 영상은 episode.json 의 "watermark_color" 로 바꾼다(예: "#FFFFFF").
+WM_LINES = [("이강준쌤의 다정한 수학", 40), ("KAIST 박사 / 대치동캐슬", 27)]
+WM_COLOR, WM_TOP, WM_RIGHT, WM_GAP = EP.get("watermark_color", "#6E6E6E"), 26, 30, 9
 TEASER_SIZE, TEASER_STROKE = 76, 6
 
 # 배지(선택): episode.json 에 "badge" 가 있을 때만. 실시간 수업 시리즈(9번째 편~)의 "● 실제 수업 영상" 표시.
@@ -115,6 +124,14 @@ def draw_side_profile(d, cy, name_size, meta_size, line_gap, gap, name_color, me
         d.text((x0 + wn + gap, cy + (k - (len(META) - 1) / 2) * line_gap), t, font=fm, fill=META_GRAY_, anchor="lm")
 
 
+def draw_watermark(d):
+    y = TOP_H + WM_TOP
+    for text, size in WM_LINES:
+        f = font(FONT_META, size)
+        d.text((W - WM_RIGHT - f.getlength(text), y), text, font=f, fill=WM_COLOR)
+        y += size + WM_GAP
+
+
 def frame_layer(profile=True):
     """영상 위에 얹는 틀(가운데는 투명)"""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -126,6 +143,9 @@ def frame_layer(profile=True):
         draw_rich_line(d, cy, line, tf, fallback=tfb)
     if EP.get("badge"):
         draw_badge(d, EP["badge"])
+    if LAYOUT == 2:  # 아래 프로필 없음 — 워터마크만(영상·썸네일 공통)
+        draw_watermark(d)
+        return img
     if not profile and EP.get("profile_small"):
         draw_side_profile(d, SMALL_CY, SMALL_NAME_SIZE, SMALL_META_SIZE, SMALL_LINE_GAP, SMALL_GAP, SMALL_COLOR, SMALL_COLOR)
     if profile:
@@ -172,7 +192,7 @@ def build_thumbnails(tmp):
     for k, tz in enumerate(teasers):
         if "\n" in tz["text"]:
             WARNINGS.append(f"티저 대사는 한 줄로 짧게: {tz['text']!r}")
-        if tz.get("still"):  # 미리 합성해 둔 영상 칸 이미지(1080×1000, episode.json 기준 경로) — time 대신
+        if tz.get("still"):  # 미리 합성해 둔 영상 칸 이미지(1080×1000, 배치 2 는 1080×900, episode.json 기준 경로) — time 대신
             cap = (EP_PATH.parent / tz["still"]).resolve()
         else:
             cap = tmp / f"teaser_frame_{k}.png"
