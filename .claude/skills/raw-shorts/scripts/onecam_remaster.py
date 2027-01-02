@@ -26,8 +26,11 @@ LAYOUT = plan.get("layout", 1)
 VH = 900 if LAYOUT == 2 else 1000  # 영상 칸 높이
 CAM = f"crop={_w}:{_h}:{_x}:{_y},scale=1080:{VH}:flags=lanczos,setsar=1"  # 클로즈업만(1캠 촬영본)
 SPEED = plan.get("speed", 1.0)  # 말 속도 배율(영상·소리·자막 함께)
+_tw = round(_h * 1.08 / 2) * 2 if LAYOUT == 2 else _w  # 썸네일 장면은 배치 2 에서도 예전 칸(1080x1000): 같은 높이·가운데에서 좌우만 좁힘
+THUMB_CAM = f"crop={_tw}:{_h}:{_x + (_w - _tw) // 2}:{_y},scale=1080:1000:flags=lanczos,setsar=1"
 if plan.get("grade"):  # 톤 보정(ffmpeg 필터)
     CAM += "," + plan["grade"]
+    THUMB_CAM += "," + plan["grade"]
 parts = [(round(a * 30) / 30, round(b * 30) / 30) for a, b in plan["parts"]]
 
 
@@ -95,10 +98,11 @@ for i, t in enumerate(plan["teaser"]):
     src = EP / ("cut_raw.mp4" if kk else "cut.mp4")
     if t.get("raw"):  # raw: 쓴 구간 밖 장면도 쓸 수 있게 원본 시각에서 바로 뽑는다(입 다물고 눈 뜬 장면용)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t['time']:.3f}", "-i", str(SRC),
-                        "-frames:v", "1", "-vf", CAM, str(still)], check=True)
+                        "-frames:v", "1", "-vf", THUMB_CAM, str(still)], check=True)
     else:
+        vf = ["-vf", "crop=972:900:54:0,scale=1080:1000:flags=lanczos"] if LAYOUT == 2 else []  # 자른 영상(1080x900)에서 썸네일 칸 비율로
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{to_out(t['time']):.3f}", "-i", str(src),
-                        "-frames:v", "1", str(still)], check=True)
+                        "-frames:v", "1", *vf, str(still)], check=True)
     episode["teaser"].append({k: v for k, v in t.items() if k not in ("time", "raw")} | {"still": still.name})
 (EP / "episode.json").write_text(json.dumps(episode, ensure_ascii=False, indent=2))
 print(f"cut.mp4 {total:.1f}초, 자막 {len(caps)}개")

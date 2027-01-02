@@ -48,8 +48,14 @@ SIZE_CAP, CAP_LINE_GAP, CAP_TOP = 58, 78, BOTTOM_Y + (60 if LAYOUT == 2 else 70)
 
 # 워터마크(배치 2): 영상 칸 오른쪽 위, 두 줄 오른쪽 정렬. 굵게 + 중간 회색(사용자 선택 "나" — 흰 배경 촬영이 기본, 진한 회색은 "너무 진하다").
 # 어두운 배경 영상은 episode.json 의 "watermark_color" 로 바꾼다(예: "#FFFFFF").
-WM_LINES = [("이강준쌤의 다정한 수학", 40), ("KAIST 박사 / 대치동캐슬", 27)]
-WM_COLOR, WM_TOP, WM_RIGHT, WM_GAP = EP.get("watermark_color", "#6E6E6E"), 26, 30, 9
+# 크기: 처음 40·27 은 폰에서 "너무 크다" → 27·20 (2027-01-02 사용자 지정: 윗줄을 예전 아랫줄 크기로, 아랫줄은 더 작게)
+WM_LINES = [("이강준쌤의 다정한 수학", 27), ("KAIST 박사 / 대치동캐슬", 20)]
+WM_COLOR, WM_TOP, WM_RIGHT, WM_GAP = EP.get("watermark_color", "#6E6E6E"), 24, 28, 7
+# 배치 2 의 썸네일은 예전 틀 그대로(2027-01-02 사용자: "썸네일은 이전 템플릿이 더 좋았어") — 영상 칸 1080×1000, 워터마크 없음,
+# 아래 바 프로필 자리에 새 문구 두 줄(가운데 정렬). 썸네일에는 플랫폼 화면 글씨가 안 덮이므로 아래 바를 써도 된다.
+THUMB_VIDEO_H = 1000
+THUMB_PROFILE = [("이강준쌤의 다정한 수학", FONT_NAME, 58, WHITE), ("KAIST 박사 / 대치동캐슬", FONT_NAME, 40, PROFILE_META_COLOR)]
+THUMB_PROFILE_CY, THUMB_PROFILE_GAP = TOP_H + THUMB_VIDEO_H + 120, 68   # 두 줄 묶음의 세로 중심 / 줄 간격
 TEASER_SIZE, TEASER_STROKE = 76, 6
 
 # 배지(선택): episode.json 에 "badge" 가 있을 때만. 실시간 수업 시리즈(9번째 편~)의 "● 실제 수업 영상" 표시.
@@ -143,13 +149,29 @@ def frame_layer(profile=True):
         draw_rich_line(d, cy, line, tf, fallback=tfb)
     if EP.get("badge"):
         draw_badge(d, EP["badge"])
-    if LAYOUT == 2:  # 아래 프로필 없음 — 워터마크만(영상·썸네일 공통)
+    if LAYOUT == 2:  # 영상: 아래 프로필 없음 — 워터마크만 (썸네일은 thumb_layer_v2)
         draw_watermark(d)
         return img
     if not profile and EP.get("profile_small"):
         draw_side_profile(d, SMALL_CY, SMALL_NAME_SIZE, SMALL_META_SIZE, SMALL_LINE_GAP, SMALL_GAP, SMALL_COLOR, SMALL_COLOR)
     if profile:
         draw_side_profile(d, PROFILE_CY, SIZE_NAME, SIZE_META, PROFILE_LINE_GAP, PROFILE_GAP, WHITE, PROFILE_META_COLOR)
+    return img
+
+
+def thumb_layer_v2():
+    """배치 2 의 썸네일 틀: 예전 규격(영상 480~1480) + 아래 바에 새 프로필 문구"""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, TOP_H - 1], fill=BAR)
+    d.rectangle([0, TOP_H + THUMB_VIDEO_H, W, H], fill=BAR)
+    tf, tfb = font(FONT_TITLE, SIZE_TITLE), font(FONT_META, SIZE_TITLE)
+    for cy, line in zip(TITLE_Y, EP["title"]):
+        draw_rich_line(d, cy, line, tf, fallback=tfb)
+    if EP.get("badge"):
+        draw_badge(d, EP["badge"])
+    for k, (text, path, size, color) in enumerate(THUMB_PROFILE):
+        draw_rich_line(d, THUMB_PROFILE_CY + (k - (len(THUMB_PROFILE) - 1) / 2) * THUMB_PROFILE_GAP, text, font(path, size), base=color)
     return img
 
 
@@ -162,14 +184,17 @@ def caption_layer(text):
     return img
 
 
-def video_filter():
+def video_filter(thumb=False):
     c = EP["crop"]
+    if thumb and LAYOUT == 2:  # 썸네일 칸(1080×1000)에 맞게 같은 높이·가운데에서 좌우만 좁혀 자른다
+        w = round(c["h"] * W / THUMB_VIDEO_H / 2) * 2
+        return f"crop={w}:{c['h']}:{c['x'] + (c['w'] - w) // 2}:{c['y']},scale={W}:{THUMB_VIDEO_H}:flags=lanczos"
     return f"crop={c['w']}:{c['h']}:{c['x']}:{c['y']},scale={W}:{VIDEO_H}:flags=lanczos"
 
 
 def grab(t, path):
     # 썸네일 프레임은 반드시 이 방식(-ss 를 -i 앞에)으로 뽑는다. fps 필터 격자와는 프레임이 어긋날 수 있다
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(t), "-i", str(SRC), "-frames:v", "1", "-vf", video_filter(), str(path)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(t), "-i", str(SRC), "-frames:v", "1", "-vf", video_filter(thumb=True), str(path)], check=True)
 
 
 def paste_pip(cover, pip, path):
@@ -187,12 +212,13 @@ def paste_pip(cover, pip, path):
 
 def build_thumbnails(tmp):
     """티저형 썸네일: 하이라이트 순간 캡처 + 그 순간의 대사 한 줄을 영상 영역 아래쪽에. 후보가 여럿이면 teaser_k.png 로 모두 뽑는다"""
-    layer = frame_layer(profile=True)
+    layer = thumb_layer_v2() if LAYOUT == 2 else frame_layer(profile=True)
+    vh = THUMB_VIDEO_H if LAYOUT == 2 else VIDEO_H
     teasers = EP["teaser"]
     for k, tz in enumerate(teasers):
         if "\n" in tz["text"]:
             WARNINGS.append(f"티저 대사는 한 줄로 짧게: {tz['text']!r}")
-        if tz.get("still"):  # 미리 합성해 둔 영상 칸 이미지(1080×1000, 배치 2 는 1080×900, episode.json 기준 경로) — time 대신
+        if tz.get("still"):  # 미리 합성해 둔 영상 칸 이미지(1080×1000 — 배치 2 도 썸네일은 1080×1000, episode.json 기준 경로) — time 대신
             cap = (EP_PATH.parent / tz["still"]).resolve()
         else:
             cap = tmp / f"teaser_frame_{k}.png"
@@ -206,7 +232,7 @@ def build_thumbnails(tmp):
         size = tz.get("size", TEASER_SIZE)
         lines = tz["text"].split("\n")
         gap = size * 1.3
-        cy0 = TOP_H + VIDEO_H * tz.get("y", 0.8) - gap * (len(lines) - 1) / 2
+        cy0 = TOP_H + vh * tz.get("y", 0.8) - gap * (len(lines) - 1) / 2
         for i, line in enumerate(lines):
             draw_rich_line(d, cy0 + i * gap, line, font(FONT_NAME, size), stroke=TEASER_STROKE)
         name = "thumbnail.png" if len(teasers) == 1 else f"teaser_{k}.png"
