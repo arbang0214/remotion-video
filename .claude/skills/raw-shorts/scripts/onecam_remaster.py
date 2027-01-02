@@ -36,6 +36,11 @@ parts = [(round(a * 30) / 30, round(b * 30) / 30) for a, b in plan["parts"]]
 
 def to_out(t):
     acc = 0.0
+    for a, b in parts:  # 그 시각이 들어 있는 토막을 먼저 찾는다 — 토막이 원본 시각 순서가 아니어도(뒤 구간을 앞에 붙인 편) 맞게
+        if a <= t <= b:
+            return (acc + t - a) / SPEED
+        acc += b - a
+    acc = 0.0
     for a, b in parts:
         if t < a:
             return acc / SPEED
