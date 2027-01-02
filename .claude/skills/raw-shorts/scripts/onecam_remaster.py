@@ -6,7 +6,7 @@
 plan.json (시각은 모두 원본 초):
   source   원본 영상(편 폴더 기준 경로)            crop  [x, y, w, h] 클로즈업 범위(가로:세로 = 1.08, 예 860x796 / 배치 2 는 1.2, 예 888x740)
   layout   2 = 새 배치(영상 칸 1080x900, 오른쪽 위 워터마크, 아래 프로필 없음 — shorts-remaster build.py 참고). 없으면 예전 배치
-  post_no, title[2줄], profile_small              speed 말 속도 배율(영상·소리·자막 함께, 기본 1.0)
+  post_no, title[2줄], profile_small, title_size(제목 글자 크기, 기본 100)              speed 말 속도 배율(영상·소리·자막 함께, 기본 1.0)
   grade    톤 보정 ffmpeg 필터(선택)               parts [[시작, 끝], ...]
   captions [{"from": 초, "text": "..."}]          — 끝 시각은 다음 자막 시작
   teaser   [{"time": 초, "text": "...", "y": 0.8, "raw": true}]  — raw: 쓴 구간 밖 장면도 되게 원본에서 바로 뽑음
@@ -88,6 +88,8 @@ episode = {
 }
 if plan.get("profile_small"):
     episode["profile_small"] = True
+if plan.get("title_size"):  # 제목이 길 때 글자 크기(기본 100)
+    episode["title_size"] = plan["title_size"]
 if LAYOUT == 2:
     episode["layout"] = 2
     if plan.get("watermark_color"):
