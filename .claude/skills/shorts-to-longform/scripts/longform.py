@@ -39,6 +39,9 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   outro       (선택) ["첫 줄", "둘째 줄"] — 기본 "다음 영상도 / 같이 보세요", 6초(outro_sec).
               "outro_videos": false 면 추천 영상 칸 없이 구독 안내만(이을 영상이 아직 없을 때)
   profile     {"name": "이강준T", "meta": ["카이스트 학사/석사/박사", "대치동캐슬 초등, 중등 수학"]} — 쇼츠 틀 프로필 그대로(2026-12-04 사용자 지시).
+              meta 를 문자열 한 줄로 주면 이름 아래에 쌓인다(2027-01-02 새 문구: {"name": "이강준쌤의 다정한 수학", "meta": "KAIST 박사 / 대치동캐슬"} — 제목·끝 카드용)
+  name_tag    (선택) {"name": "이강준T", "meta": "KAIST 박사 / 대치동캐슬", "fit": true} — 인트로 이름 자막만 profile 대신 이 문구로.
+              "fit": true 면 검정 박스를 글씨 폭(+좌우 "pad", 기본 44)에 맞추고 두 줄을 가운데 정렬. 이름 자막의 이름은 슬로건으로 바꾸지 않는다(사용자 지시)
               meta 가 한 줄 문자열이면 템플릿 원래 모양(이름 아래 한 줄)
 
 편 설정 plan.json 에서 읽는 것: post_no(→ 챕터 색), title[2줄], parts, captions[{from, text}], speed, grade, (source, crop, tail)
@@ -212,7 +215,19 @@ def tpl_line(d, y, line, path, size, color=None, x=None, max_w=1720):
 
 
 def name_tag(profile, accent):
-    """템플릿 이름 자막: 강조색 막대 12 + 검정 박스 768×140"""
+    """템플릿 이름 자막: 강조색 막대 12 + 검정 박스 768×140 (name_tag 에 "fit" 이 있으면 박스를 글씨 폭에 맞춤)"""
+    profile = CFG.get("name_tag") or profile  # 이름 자막만 다른 문구로(제목·끝 카드는 profile 그대로)
+    if profile.get("fit") and not isinstance(profile["meta"], list):  # 검정 박스를 글씨 폭에 맞추고 글씨는 가운데 정렬(2027-01-02 사용자 지시)
+        fn, fm = font(F_BLACK, 52), font(F_BOLD, 34)
+        bw = int(max(fn.getlength(profile["name"]), fm.getlength(profile["meta"])) + 2 * profile.get("pad", 44))
+        im = Image.new("RGBA", (12 + bw, 140), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if CFG.get("name_bar", True):
+            d.rectangle([0, 0, 11, 139], fill=accent)
+        d.rectangle([12, 0, 12 + bw - 1, 139], fill=(10, 10, 10, 255))
+        d.text((12 + bw / 2, 18), profile["name"], font=fn, fill=WHITE, anchor="ma")
+        d.text((12 + bw / 2, 84), profile["meta"], font=fm, fill=DIM, anchor="ma")
+        return im
     im = Image.new("RGBA", (780, 140), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if CFG.get("name_bar", True):  # "name_bar": false 면 왼쪽 강조색 막대 없이 검정 박스만
@@ -540,7 +555,7 @@ def clip_episode(eps, key, k):
 def build_clip(eps, key, k, n, profile, files):
     ep, k = clip_episode(eps, key, k)
     path, keyf = WORK / f"{key}.mp4", WORK / f"{key}.key"
-    sig = episode_key(k, n, ep, profile) + ("tag" if ep["name_tag"] and profile else "")
+    sig = episode_key(k, n, ep, profile) + ("tag" + json.dumps(CFG.get("name_tag") or profile, ensure_ascii=False, sort_keys=True) if ep["name_tag"] and profile else "")  # 이름 자막 문구가 바뀌면 다시 만든다
     if not (path.exists() and keyf.exists() and keyf.read_text() == sig) or "--force" in flags:
         build_episode(k, n, ep, profile if ep["name_tag"] else None, path)
         keyf.write_text(sig)
