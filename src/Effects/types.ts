@@ -39,8 +39,13 @@ export type ImageItem = Base & {
   x: number;
   y: number;
   w: number; // 화면에 놓는 폭(px). 높이는 비율대로
-  enter?: "pop" | "fade" | "wipe"; // 기본 pop
+  enter?: "pop" | "fade" | "wipe" | "swap" | "none"; // 기본 pop. swap: 같은 자리의 앞 그림과 바뀔 때(표정 변화) — 바로 보이며 살짝 기울었다 톡 선다
   rotate?: number;
+  to?: [number, number]; // 움직임(선택): at 부터 moveDur 초 동안 (x,y) → to 로 일정한 속도로 간다. 화면 밖 좌표도 된다
+  moveDur?: number; // 기본 1
+  alt?: string; // 움직이는 동안 src 와 번갈아 보일 둘째 그림(달리기 두 장) — 움직임이 끝나면 src 로 멈춘다
+  altEvery?: number; // 번갈아 바뀌는 간격(초), 기본 0.14
+  bob?: number; // 움직이는 동안 위아래로 통통 튀는 높이(px), 기본 0
   frame?: boolean; // 옅은 테두리 + 그림자(책 표지처럼 네모난 그림에), 기본 false
 };
 
@@ -59,7 +64,7 @@ export type ArrowItem = Base & {
 // 코드로 그리는 작은 기호(강조색 크레파스). pin: 지도 핀(세로축을 중심으로 돈다) · target: 조준점(제자리에서 돈다)
 export type IconItem = Base & {
   type: "icon";
-  icon: "pin" | "target";
+  icon: "pin" | "target" | "dot" | "flag"; // dot: 길 위 정거장 점 · flag: 목표 깃발(둘 다 돌지 않는다)
   x: number;
   y: number;
   size: number; // 한 변(px)
@@ -67,7 +72,19 @@ export type IconItem = Base & {
   color?: string;
 };
 
-export type EffectItem = TextItem | ImageItem | ArrowItem | IconItem;
+// 옅은 판: 글자·도식 뒤에 깔아 영상 위에서도 읽히게 한다(둥근 네모, 서서히 나타남). 판 위에 올릴 항목보다 앞에 적는다
+export type PanelItem = Base & {
+  type: "panel";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color?: string; // 기본 흰색
+  opacity?: number; // 기본 0.8
+  radius?: number; // 기본 28
+};
+
+export type EffectItem = TextItem | ImageItem | ArrowItem | IconItem | PanelItem;
 
 export type EffectsConfig = {
   name: string; // 그림 폴더 이름(public/effects/<name>/)

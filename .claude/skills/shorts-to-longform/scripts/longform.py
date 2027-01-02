@@ -20,6 +20,7 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   wide      (선택) 넓은 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 원본 전체
   tight     (선택) 가까운 화면 범위 [x, y, w, h](원본 좌표, 16:9). 없으면 crop 에서 자동(zoom 기본 0.75 → 1.33배)
   grade     (선택) 톤 보정 ffmpeg 필터 — 넣으면 편 설정의 grade 대신 롱폼 전체에 이 값을 쓴다
+  wide_ranges (선택) [[시작, 끝], ...](원본 초) — 이 구간에 걸친 화면은 넓은 화면으로 고정(얼굴 아래에 도식 판을 깔 때. 잘린 곳의 점프컷은 그대로 보인다)
   cutin     (선택) 이어진 말 안에서 화면 크기를 바꾸는 최소 간격(원본 초, 기본 11). 0 이면 잘린 곳에서만
   card      (선택) 챕터 카드 길이(초, 기본 2.2)
   profile   (선택) {"name": "...", "meta": ["...", "..."]} — 첫 편 1~7초 이름표
@@ -38,6 +39,9 @@ shorts_universe 저장소의 shorts-to-longform 방식을 이 채널(1캠 리마
   outro       (선택) ["첫 줄", "둘째 줄"] — 기본 "다음 영상도 / 같이 보세요", 6초(outro_sec).
               "outro_videos": false 면 추천 영상 칸 없이 구독 안내만(이을 영상이 아직 없을 때)
   profile     {"name": "이강준T", "meta": ["카이스트 학사/석사/박사", "대치동캐슬 초등, 중등 수학"]} — 쇼츠 틀 프로필 그대로(2026-12-04 사용자 지시).
+              meta 를 문자열 한 줄로 주면 이름 아래에 쌓인다(2027-01-02 새 문구: {"name": "이강준쌤의 다정한 수학", "meta": "KAIST 박사 / 대치동캐슬"} — 제목·끝 카드용)
+  name_tag    (선택) {"name": "이강준T", "meta": "KAIST 박사 / 대치동캐슬", "fit": true} — 인트로 이름 자막만 profile 대신 이 문구로.
+              "fit": true 면 검정 박스를 글씨 폭(+좌우 "pad", 기본 44)에 맞추고 두 줄을 가운데 정렬. 이름 자막의 이름은 슬로건으로 바꾸지 않는다(사용자 지시)
               meta 가 한 줄 문자열이면 템플릿 원래 모양(이름 아래 한 줄)
 
 편 설정 plan.json 에서 읽는 것: post_no(→ 챕터 색), title[2줄], parts, captions[{from, text}], speed, grade, (source, crop, tail)
@@ -211,7 +215,19 @@ def tpl_line(d, y, line, path, size, color=None, x=None, max_w=1720):
 
 
 def name_tag(profile, accent):
-    """템플릿 이름 자막: 강조색 막대 12 + 검정 박스 768×140"""
+    """템플릿 이름 자막: 강조색 막대 12 + 검정 박스 768×140 (name_tag 에 "fit" 이 있으면 박스를 글씨 폭에 맞춤)"""
+    profile = CFG.get("name_tag") or profile  # 이름 자막만 다른 문구로(제목·끝 카드는 profile 그대로)
+    if profile.get("fit") and not isinstance(profile["meta"], list):  # 검정 박스를 글씨 폭에 맞추고 글씨는 가운데 정렬(2027-01-02 사용자 지시)
+        fn, fm = font(F_BLACK, 52), font(F_BOLD, 34)
+        bw = int(max(fn.getlength(profile["name"]), fm.getlength(profile["meta"])) + 2 * profile.get("pad", 44))
+        im = Image.new("RGBA", (12 + bw, 140), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if CFG.get("name_bar", True):
+            d.rectangle([0, 0, 11, 139], fill=accent)
+        d.rectangle([12, 0, 12 + bw - 1, 139], fill=(10, 10, 10, 255))
+        d.text((12 + bw / 2, 18), profile["name"], font=fn, fill=WHITE, anchor="ma")
+        d.text((12 + bw / 2, 84), profile["meta"], font=fm, fill=DIM, anchor="ma")
+        return im
     im = Image.new("RGBA", (780, 140), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if CFG.get("name_bar", True):  # "name_bar": false 면 왼쪽 강조색 막대 없이 검정 박스만
@@ -378,6 +394,13 @@ def shot_plan(ep, first_shot):
                 last = c
         out.append(segs)
         shot ^= 1
+    fixed = CFG.get("wide_ranges") or []
+    if fixed:  # 넓은 화면 고정 구간: 그 구간에 걸친 조각은 넓게
+        for (a, b), segs in zip(ep["parts"], out):
+            for i, (st, _) in enumerate(segs):
+                en = segs[i + 1][0] if i + 1 < len(segs) else b
+                if any(st < y and en > x for x, y in fixed):
+                    segs[i] = (st, 0)
     return out
 
 
@@ -490,7 +513,7 @@ def build_episode(k, n, ep, profile, path, check_only=False):
 def episode_key(k, n, ep, profile):
     wide, tight = crops(ep)
     blob = json.dumps([VERSION, TPL, ACCENT, CFG.get("name_bar", True), CFG.get("caption_style"), ep["parts"], ep["caps"], k, n, ep["plan_text"], wide, tight, CFG.get("cutin", 11), CFG.get("grade"),
-                       profile if k == 1 else None, str(ep["src"])], ensure_ascii=False, sort_keys=True)
+                       profile if k == 1 else None, str(ep["src"])] + ([CFG["wide_ranges"]] if CFG.get("wide_ranges") else []), ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(blob.encode()).hexdigest()
 
 
@@ -532,7 +555,7 @@ def clip_episode(eps, key, k):
 def build_clip(eps, key, k, n, profile, files):
     ep, k = clip_episode(eps, key, k)
     path, keyf = WORK / f"{key}.mp4", WORK / f"{key}.key"
-    sig = episode_key(k, n, ep, profile) + ("tag" if ep["name_tag"] and profile else "")
+    sig = episode_key(k, n, ep, profile) + ("tag" + json.dumps(CFG.get("name_tag") or profile, ensure_ascii=False, sort_keys=True) if ep["name_tag"] and profile else "")  # 이름 자막 문구가 바뀌면 다시 만든다
     if not (path.exists() and keyf.exists() and keyf.read_text() == sig) or "--force" in flags:
         build_episode(k, n, ep, profile if ep["name_tag"] else None, path)
         keyf.write_text(sig)
